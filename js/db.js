@@ -48,7 +48,9 @@ async function ensureSession() {
 // Demo: switch role in one click and open that role's app.
 async function switchRole(role, to) {
   await rpc('set_demo_role', { r: role });
-  location.href = to || APP_PATH[ROLES[role].app];
+  const url = new URL(to || APP_PATH[ROLES[role].app], location.href);
+  if (url.pathname === location.pathname) { history.replaceState(null, '', url); location.reload(); }
+  else location.href = url;
 }
 
 const ms = t => t ? new Date(t).getTime() : null;
