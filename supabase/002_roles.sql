@@ -43,7 +43,7 @@ begin
   if p_fees is not null and not has_role('muni_director','admin') then raise exception 'Only the municipality director can change fees'; end if;
   if p_split is not null and not has_role('muni_director','ministry_director','admin') then raise exception 'Only a director can change the split'; end if;
   if p_split is not null and (p_split < 0 or p_split > 100) then raise exception 'Split must be 0-100'; end if;
-  update settings set fees = coalesce(p_fees, fees), split = coalesce(p_split, split) returning * into s;
+  update settings set fees = coalesce(p_fees, fees), split = coalesce(p_split, split) where id = 1 returning * into s;
   return s;
 end $$;
 

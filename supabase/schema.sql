@@ -240,8 +240,8 @@ declare d jsonb; r jsonb; t0 timestamptz := now(); n int := 0;
 begin
   if auth.uid() is not null and not is_leadership() then raise exception 'Only leadership can reset the demo'; end if;
   select data into d from seed_data;
-  delete from businesses;   -- cascades to payments, visits, reminders
-  update settings set fees = d -> 'fees', split = 60;
+  delete from businesses where true;   -- cascades to payments, visits, reminders
+  update settings set fees = d -> 'fees', split = 60 where id = 1;
   if not found then insert into settings (fees, split) values (d -> 'fees', 60); end if;
   for r in select * from jsonb_array_elements(d -> 'rows') loop
     insert into businesses (id, name, owner_name, phone, sector, district, address, status, created_at, answers, score, suggested, grade,
