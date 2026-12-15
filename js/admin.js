@@ -1,17 +1,17 @@
 // Somaliland e-Business & Licensing demo: staff dashboard for the Municipality and the Ministry.
 
 const ADMIN_TABS = [
-  ['overview', 'Overview'], ['applications', 'Applications'], ['renewals', 'Renewals'], ['payments', 'Payments'],
-  ['inspections', 'Inspections'], ['businesses', 'Businesses'], ['settings', 'Settings'], ['staff', 'Staff'],
+  ['overview', 'Overview'], ['applications', 'Applications'], ['names', 'Names'], ['renewals', 'Renewals'], ['payments', 'Payments'],
+  ['grading', 'Grading'], ['businesses', 'Businesses'], ['settings', 'Settings'], ['staff', 'Staff'],
 ];
 // What each level sees in Management.
 const TABS_FOR = {
-  muni_clerk: ['applications', 'payments', 'businesses'],
-  muni_officer: ['overview', 'applications', 'renewals', 'payments', 'inspections', 'businesses'],
-  muni_director: ['overview', 'applications', 'renewals', 'payments', 'inspections', 'businesses', 'settings'],
-  ministry_officer: ['overview', 'payments', 'businesses'],
-  ministry_director: ['overview', 'payments', 'businesses', 'settings'],
-  admin: ['overview', 'applications', 'renewals', 'payments', 'inspections', 'businesses', 'settings', 'staff'],
+  muni_clerk: ['applications', 'names', 'payments', 'businesses'],
+  muni_officer: ['overview', 'applications', 'names', 'renewals', 'payments', 'grading', 'businesses'],
+  muni_director: ['overview', 'applications', 'names', 'renewals', 'payments', 'grading', 'businesses', 'settings'],
+  ministry_officer: ['overview', 'names', 'payments', 'businesses'],
+  ministry_director: ['overview', 'names', 'payments', 'businesses', 'settings'],
+  admin: ['overview', 'applications', 'names', 'renewals', 'payments', 'grading', 'businesses', 'settings', 'staff'],
 };
 const isDesk = () => can('muni_clerk', 'muni_officer', 'muni_director');
 const canRemind = () => can('muni_officer', 'muni_director', 'admin');
@@ -38,13 +38,14 @@ function renderAdmin(arg) {
     </aside>
     <div class="app-main" id="am"></div>
   </section>`);
-  ({ overview: adOverview, applications: adApplications, renewals: adRenewals, payments: adPayments,
-     inspections: adInspections, businesses: adBusinesses, settings: adSettings, staff: adStaff })[tab](d);
+  ({ overview: adOverview, applications: adApplications, names: adNames, renewals: adRenewals, payments: adPayments,
+     grading: adGrading, businesses: adBusinesses, settings: adSettings, staff: adStaff })[tab](d);
 }
 
 function adminData() {
   const now = Date.now();
-  const pays = S.biz.flatMap(b => b.payments.map(p => ({ ...p, b }))).sort((a, b) => b.at - a.at);
+  const pays = [...S.biz.flatMap(b => b.payments.map(p => ({ ...p, b }))),
+    ...(S.namePays || []).map(p => ({ ...p, b: { name: p.name ? p.name.name : '—' }, kind: 'name' }))].sort((a, b) => b.at - a.at);
   const last12 = pays.filter(p => p.at > now - 365 * DAY);
   const lic = S.biz.filter(b => b.status === 'licensed');
   const expired = lic.filter(b => licStatus(b) === 'expired');
@@ -156,7 +157,7 @@ function adRenewals(d) {
         <td class="r">${remindedToday(b) ? '<span class="muted small">Reminded ✓</span>' : canRemind() ? `<button class="btn sm" data-rem="${b.id}">Send SMS</button>` : ''}</td></tr>`).join('')
         || '<tr><td colspan="8" class="muted">Nothing to chase. Every licence is paid up.</td></tr>'}
     </tbody></table></div></div>
-    <p class="hint">In the live system reminders go out automatically 30 days, 7 days and 1 day before expiry, and inspectors see expired licences on their monthly visits.</p>`;
+    <p class="hint">In the live system reminders go out automatically 30 days, 7 days and 1 day before expiry.</p>`;
   const remind = b => {
     b.reminders.push(Date.now());
     return `Your licence ${b.licenceNo} ${licStatus(b) === 'expired' ? 'has expired' : 'expires on ' + fmtDate(b.expiresAt)}. Renew for ${money(feeFor(b))} with Zaad or eDahab, ref ${b.id}.`;
@@ -186,17 +187,17 @@ function adPayments(d) {
     <div class="panel"><div class="card-h"><h3>Recent payments</h3></div><div class="table-wrap scroll tall"><table class="tbl">
       <thead><tr><th>Receipt</th><th>Business</th><th>Method</th><th>Date</th><th class="r">Amount</th><th class="r">Municipality</th><th class="r">Ministry</th></tr></thead><tbody>
       ${d.pays.slice(0, 40).map(p => { const m = p.amount * (p.split ?? S.split) / 100;
-        return `<tr><td class="mono">${p.receipt}</td><td>${esc(p.b.name)}</td><td>${p.method}</td><td>${fmtDate(p.at)}</td>
+        return `<tr><td class="mono">${p.receipt}</td><td>${esc(p.b.name)}${p.kind === 'name' ? '<small>Name reservation</small>' : ''}</td><td>${p.method}</td><td>${fmtDate(p.at)}</td>
           <td class="r mono"><b>${money(p.amount)}</b></td><td class="r mono">${money(m)}</td><td class="r mono">${money(p.amount - m)}</td></tr>`; }).join('')}
     </tbody></table></div></div>`;
   chart($('#cm'), { type: 'line', data: { labels: monthLabels(d), datasets: [{ data: d.monthly, borderColor: C.gold, backgroundColor: C.soft, fill: true, tension: .35, pointRadius: 0, borderWidth: 2 }] }, options: chartBase() });
   splitChart(d, true);
 }
 
-// ---------- Inspections ----------
-function adInspections(d) {
-  const visits = S.biz.flatMap(b => b.visits.map(v => ({ ...v, b }))).sort((a, b) => b.at - a.at);
-  $('#am').innerHTML = adHead('Inspections & grading', 'Every grade and visit is recorded with the checklist, photos, GPS and the evaluator\'s name.') + `
+// ---------- Grading ----------
+function adGrading(d) {
+  const recent = S.biz.filter(b => b.evaluatedAt).sort((a, b) => b.evaluatedAt - a.evaluatedAt);
+  $('#am').innerHTML = adHead('Grading', 'Every grade is recorded with the checklist, photos, GPS and the evaluator\'s name.') + `
     <div class="panel"><div class="card-h"><div><h3>Grading by evaluator</h3><p class="muted small">Unusual patterns are easy to spot and check.</p></div></div>
       <div class="table-wrap"><table class="tbl"><thead><tr><th>Evaluator</th><th class="r">Evaluations</th>${GRADES.map(g => `<th class="r">${g}</th>`).join('')}<th class="r">Avg. score</th><th class="r">Changed suggested grade</th></tr></thead><tbody>
       ${EVALUATORS.map(e => {
@@ -206,10 +207,10 @@ function adInspections(d) {
           <td class="r mono">${mine.length ? (sum(mine, b => b.score) / mine.length).toFixed(1) : '—'}</td>
           <td class="r">${changed ? `<span class="chip warn"><i></i>${changed}</span>` : '<span class="mono">0</span>'}</td></tr>`;
       }).join('')}</tbody></table></div></div>
-    <div class="panel"><div class="card-h"><h3>Recent monthly visits</h3><a class="small" href="#" data-switch="inspector">Demo: open the Field App →</a></div>
-      <div class="table-wrap scroll"><table class="tbl"><thead><tr><th>Date</th><th>Business</th><th>Inspector</th><th>Result</th></tr></thead><tbody>
-      ${visits.slice(0, 30).map(v => `<tr><td>${fmtDate(v.at)}</td><td><b>${esc(v.b.name)}</b><small class="mono">${v.b.licenceNo}</small></td><td>${esc(v.by)}</td>
-        <td>${v.result === 'ok' ? '<span class="chip ok"><i></i>Licence valid</span>' : `<span class="chip bad"><i></i>Expired${v.result === 'notice' ? ' · notice sent' : ''}</span>`}</td></tr>`).join('')}
+    <div class="panel"><div class="card-h"><h3>Recent evaluations</h3><a class="small" href="#" data-switch="evaluator">Demo: open the Field App →</a></div>
+      <div class="table-wrap scroll"><table class="tbl"><thead><tr><th>Date</th><th>Business</th><th>Evaluator</th><th class="r">Score</th><th>Suggested</th><th>Grade</th></tr></thead><tbody>
+      ${recent.slice(0, 30).map(b => `<tr><td>${fmtDate(b.evaluatedAt)}</td><td><b>${esc(b.name)}</b><small>${esc(b.district)}</small></td><td>${esc(b.evaluator)}</td>
+        <td class="r mono">${b.score ?? '—'}/16</td><td>${gradeTag(b.suggested)}</td><td>${gradeTag(b.grade)}${b.overrideStatus === 'pending' ? ' <span class="chip warn"><i></i>Review</span>' : ''}</td></tr>`).join('')}
       </tbody></table></div></div>`;
 }
 
@@ -235,6 +236,9 @@ function adSettings(d) {
   $('#am').innerHTML = adHead('Settings', 'Set by the government. Changes apply to new evaluations and renewals.',
     fees ? `<button class="btn primary" id="savefees">Save fees</button>` : '') + `
     <div class="panel"><div class="card-h"><h3>Yearly licence fees</h3>${fees ? '' : '<span class="muted small">Set by the municipality director</span>'}</div><div class="table-wrap">${feeTable(fees)}</div></div>
+    <div class="panel"><div class="card-h"><h3>Name reservation fee</h3>${fees ? '' : '<span class="muted small">Set by the municipality director</span>'}</div>
+      <div class="name-fee">${fees ? `<label>Fee in US dollars<input type="number" min="0" step="1" id="nfee" value="${S.nameFee}"></label>` : `<b class="mono">${money(S.nameFee)}</b>`}
+      <p class="muted small">Paid once when an owner reserves a business name. The name is then held for 30 days.</p></div></div>
     <div class="panel"><div class="card-h"><h3>Revenue split</h3></div><div class="chart-box sm"><canvas id="cs"></canvas></div>
       <label class="split">Municipality share <b id="spv">${S.split}%</b><input type="range" min="0" max="100" step="5" id="sp" value="${S.split}"></label>
       <div class="split-legend" id="sl"></div><p class="hint">Agreed between the two directors. Applies to every new payment.</p></div>
@@ -245,8 +249,9 @@ function adSettings(d) {
   if (fees) $('#savefees').onclick = async () => {
     const f = JSON.parse(JSON.stringify(S.fees));
     $$('.fees input').forEach(i => { f[i.dataset.s][i.dataset.g] = Math.max(0, +i.value || 0); });
-    await act(() => rpc('update_settings', { p_fees: f }), 'Fee table saved.');
-    S.fees = f;
+    const nf = Math.max(0, +$('#nfee').value || 0);
+    await act(() => rpc('update_settings', { p_fees: f, p_name_fee: nf }), 'Fees saved.');
+    S.fees = f; S.nameFee = nf;
   };
 }
 

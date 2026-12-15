@@ -475,3 +475,23 @@ body[data-page="admin"] .foot { display: none; }
   .who-chip { flex-wrap: wrap; justify-content: center; }
 }
 .switcher { text-align: left; }
+
+/* Language switch */
+.lang-btn { height: 38px; min-width: 42px; padding: 0 10px; flex-shrink: 0; border-radius: 10px; border: 1px solid var(--line2); background: var(--panel2); color: var(--text2); font: 700 12px var(--mono); letter-spacing: .06em; cursor: pointer; transition: .15s; }
+.lang-btn:hover { color: var(--accent); border-color: var(--accent); }
+@media (max-width: 720px) { .lang-btn { height: 34px; min-width: 38px; } }
+
+/* Two services on the home page */
+.services { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.service { display: flex; flex-direction: column; color: inherit; text-decoration: none; transition: border-color .15s, transform .15s; }
+.service:hover { border-color: var(--accent); transform: translateY(-2px); }
+.service h3 { font-size: 21px; margin: 0 0 8px; }
+.service p { color: var(--muted); font-size: 14.5px; margin: 0 0 22px; }
+.svc-foot { margin-top: auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; }
+.svc-foot span { color: var(--accent); font-weight: 600; }
+@media (max-width: 720px) { .services { grid-template-columns: 1fr; } }
+
+/* Name reservation fee in settings */
+.name-fee { display: flex; align-items: flex-end; gap: 18px; flex-wrap: wrap; }
+.name-fee label { max-width: 180px; }
+.name-fee p { margin: 0 0 8px; flex: 1; min-width: 200px; }

@@ -1,13 +1,12 @@
-// Somaliland e-Business & Licensing demo: the evaluator & inspector phone app.
+// Somaliland e-Business & Licensing demo: the evaluator's phone app.
 
-// Field App: evaluators, inspectors and field supervisors. Phone-first and works offline:
+// Field App: evaluators and field supervisors. Phone-first and works offline:
 // changes made without signal are queued on the phone and sent when it reconnects.
 
-const ev = { tab: null, district: DISTRICTS[1] };
+const ev = { tab: null };
 const FIELD_TABS = {
-  evaluator: [['todo', 'To evaluate'], ['visit', 'Monthly visits']],
-  inspector: [['visit', 'Monthly visits']],
-  field_supervisor: [['todo', 'To evaluate'], ['review', 'Review'], ['visit', 'Visits']],
+  evaluator: [['todo', 'To evaluate'], ['done', 'Done']],
+  field_supervisor: [['todo', 'To evaluate'], ['review', 'Review'], ['done', 'Done']],
 };
 const who = () => ME.name || ROLES[ME.role].label;
 
@@ -52,7 +51,6 @@ function renderEvaluator(arg) {
   cacheField();
   const desc = {
     evaluator: 'Grade new businesses with the checklist. The checklist suggests a grade; you decide, and give a reason when you change it.',
-    inspector: 'Your monthly route. Scan the QR plate to see at once whether the licence is valid, and send a payment notice if not.',
     field_supervisor: 'Assign applications to evaluators and review every grade that differs from the checklist.',
   }[ME.role];
   view(`<section class="wrap ev-layout field-app">
@@ -100,7 +98,7 @@ function evHome() {
     return;
   }
   if (ev.tab === 'review') { evReview(pb, todo, pending); return; }
-  evRoute(pb);
+  evDone(pb);
 }
 
 // Supervisor: grade changes to review, and applications to assign.
@@ -129,65 +127,14 @@ function evReview(pb, todo, pending) {
   });
 }
 
-function evRoute(pb) {
-  const route = S.biz.filter(b => b.status === 'licensed' && b.district === ev.district);
-  pb.innerHTML = `
-    <label class="ps-label">Today's route
-      <select id="dist">${DISTRICTS.map(d => `<option ${d === ev.district ? 'selected' : ''}>${d}</option>`).join('')}</select></label>
-    <button class="btn primary block scan-btn" id="scan">Scan licence QR</button>
-    <div class="ps-sub">${route.length} licensed businesses in ${esc(ev.district)}</div>
-    ${route.map(b => {
-      const visited = b.visits.some(v => Date.now() - v.at < 30 * DAY);
-      return `<button class="ps-item" data-id="${b.id}"><div><b>${esc(b.name)}</b><small>${esc(b.address)}</small></div>
-        <span class="ps-when">${visited ? '✓ visited' : 'tap to check'}</span></button>`;
-    }).join('')}`;
-  $('#dist').onchange = e => { ev.district = e.target.value; evRoute(pb); };
-  $('#scan').onclick = () => {
-    if (!route.length) { toast('No licensed businesses on this route.'); return; }
-    // Simulates the camera: picks a business on today's route, preferring an expired one to show the alert.
-    const pickFrom = route.filter(b => licStatus(b) === 'expired');
-    const b = (pickFrom.length ? pickFrom : route)[Math.floor(Math.random() * (pickFrom.length || route.length))];
-    pb.innerHTML = `<div class="scanning"><div class="scan-frame"></div><p>Scanning…</p></div>`;
-    setTimeout(() => evCheck(b), 900);
-  };
-  $$('.ps-item[data-id]', pb).forEach(el => el.onclick = () => evCheck(findBiz(el.dataset.id)));
-}
-
-function evCheck(b) {
-  const st = licStatus(b);
-  const bad = st === 'expired';
-  const pb = $('#pb');
-  pb.innerHTML = `
-    <div class="check ${bad ? 'bad' : st === 'expiring' ? 'warn' : 'ok'}">
-      <div class="check-ic">${bad ? '✕' : '✓'}</div>
-      <b>${bad ? 'LICENCE EXPIRED' : st === 'expiring' ? 'VALID · EXPIRES SOON' : 'LICENCE VALID'}</b>
-      <small>${bad ? 'Expired on' : 'Valid until'} ${fmtDate(b.expiresAt)}</small>
-    </div>
-    <div class="ps-card"><b>${esc(b.name)}</b><small>${b.licenceNo} · Grade ${b.grade} · ${sectorName(b.sector)}</small>
-      <small>Owner: ${esc(b.owner)} · ${esc(b.phone)}</small>
-      ${b.visits.length ? `<small>Last visit: ${fmtDate(b.visits[b.visits.length - 1].at)} by ${esc(b.visits[b.visits.length - 1].by)}</small>` : ''}
-      ${bad ? `<small class="warn-text">Unpaid annual fee: <b>${money(feeFor(b))}</b></small>` : ''}</div>
-    ${bad ? `<button class="btn primary block" id="notice">Send payment notice by SMS</button>` : ''}
-    <button class="btn ghost block" id="rec">Record visit</button>
-    <button class="btn link block" id="back">‹ Back to route</button>`;
-  const record = async result => {
-    const r = await act(() => fieldSend('record_visit', { p_id: b.id, p_result: result }));
-    b.visits.push({ at: Date.now(), by: who(), result }); cacheField();
-    return r;
-  };
-  if (bad) $('#notice').onclick = async () => {
-    const r = await record('notice');
-    await fieldSend('send_reminders', { p_ids: [b.id], p_kind: 'payment notice' }).catch(() => {});
-    if (r.queued) toast('No signal: the notice is saved on the phone and goes out when you reconnect.');
-    else sms(b.phone, `Your licence ${b.licenceNo} expired on ${fmtDate(b.expiresAt)}. Pay ${money(feeFor(b))} with Zaad or eDahab using ref ${b.id}.`);
-    $('#back').click();
-  };
-  $('#rec').onclick = async () => {
-    const r = await record(bad ? 'expired' : 'ok');
-    toast(r.queued ? 'Saved on the phone. It syncs when you are back online.' : 'Visit recorded with time, GPS location and inspector name.');
-    $('#back').click();
-  };
-  $('#back').onclick = () => evRoute(pb);
+// Recent evaluations: your own, or everyone's for the supervisor.
+function evDone(pb) {
+  const mine = ME.role === 'evaluator';
+  const done = S.biz.filter(b => b.evaluatedAt && (!mine || b.evaluator === ME.name)).sort((a, b) => b.evaluatedAt - a.evaluatedAt).slice(0, 40);
+  pb.innerHTML = `<div class="ps-sub">${mine ? 'Your recent evaluations' : 'Recent evaluations'}</div>` + (done.map(b => `<div class="ps-item">
+      <div><b>${esc(b.name)}</b><small>${sectorName(b.sector)} · ${esc(b.district)}</small>${mine ? '' : `<small>${esc(b.evaluator)}</small>`}</div>
+      <span class="ps-when">${gradeTag(b.grade)} ${ago(b.evaluatedAt)}</span></div>`).join('')
+    || '<div class="ps-empty">No evaluations yet.</div>');
 }
 
 function evDetail(id) {

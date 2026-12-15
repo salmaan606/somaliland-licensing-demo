@@ -104,9 +104,9 @@ function parseHash() {
 // Each of the three apps has its own pages; they share one database and these helpers.
 const APP = document.body.dataset.app || 'registration';
 const ROUTES = {
-  registration: { '': renderHome, apply: renderApply, track: renderTrack, licence: renderLicence, verify: renderVerify },
+  registration: { '': renderHome, name: renderName, apply: renderApply, track: renderTrack, licence: renderLicence, verify: renderVerify },
   field: { '': renderEvaluator, evaluator: renderEvaluator },
-  manage: { '': renderAdmin, admin: renderAdmin, apply: renderApply, track: renderTrack, licence: renderLicence },
+  manage: { '': renderAdmin, admin: renderAdmin, name: renderName, apply: renderApply, track: renderTrack, licence: renderLicence },
 };
 const routes = ROUTES[APP];
 
@@ -123,7 +123,7 @@ function route() {
 
 function allowedHere() { return APP === 'registration' || ROLES[ME.role].app === APP; }
 function renderWrongApp() {
-  const who = APP === 'field' ? 'field staff (evaluators, inspectors and supervisors)' : 'municipality and ministry staff';
+  const who = APP === 'field' ? 'field staff (evaluators and supervisors)' : 'municipality and ministry staff';
   view(`<section class="wrap narrow gate"><div class="panel">
     <span class="eyebrow">${APP === 'field' ? 'Field App' : 'Management'}</span>
     <h1>This app is for ${who}</h1>

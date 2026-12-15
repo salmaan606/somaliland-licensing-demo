@@ -37,7 +37,7 @@ function defaultFees() {
   return f;
 }
 
-let S = { biz: [], fees: defaultFees(), split: 60, stats: { monthly: [], collected12: 0 } };
+let S = { biz: [], names: [], namePays: [], nameFee: 25, fees: defaultFees(), split: 60, stats: { monthly: [], collected12: 0 } };
 
 // ---- Queries and actions ----
 function licStatus(b) {
@@ -52,4 +52,4 @@ function sectorName(id) { return (SECTORS.find(s => s.id === id) || {}).name || 
 function findBiz(q) { q = (q || '').trim().toUpperCase(); return S.biz.find(b => b.id === q || b.licenceNo === q); }
 function norm(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
 
-// Applying, grading, paying and visits are database functions now (see js/db.js and supabase/).
+// Applying, grading, paying and name reservations are database functions now (see js/db.js and supabase/).

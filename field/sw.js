@@ -1,7 +1,7 @@
 // Field App offline support: keeps the app's files on the phone so it opens without signal.
 // Data changes made offline are queued by the app itself and sent when the phone reconnects.
-const CACHE = 'sl-field-v1';
-const SHELL = ['/field/', '/css/style.css', '/js/state.js', '/js/db.js', '/js/public.js', '/js/evaluator.js', '/js/admin.js', '/js/demo.js', '/js/app.js',
+const CACHE = 'sl-field-v2';
+const SHELL = ['/field/', '/css/style.css', '/js/i18n.js', '/js/state.js', '/js/db.js', '/js/public.js', '/js/names.js', '/js/evaluator.js', '/js/admin.js', '/js/demo.js', '/js/app.js',
   '/field/icon.svg', '/field/manifest.webmanifest',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js',
   'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js',

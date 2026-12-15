@@ -3,7 +3,6 @@
 const ROLE_INFO = {
   owner: 'Apply, track, pay and print your licence',
   evaluator: 'Grade new businesses with the checklist',
-  inspector: 'Monthly visits and QR licence checks',
   field_supervisor: 'Assign work and review grade changes',
   muni_clerk: 'Desk: enter applications, take cash',
   muni_officer: 'Applications, renewals, reminders',
@@ -14,7 +13,7 @@ const ROLE_INFO = {
 };
 const APP_INFO = {
   registration: ['Registration', 'For the public and business owners'],
-  field: ['Field App', 'For evaluators and inspectors, on a phone'],
+  field: ['Field App', 'For evaluators and supervisors, on a phone'],
   manage: ['Management', 'For the municipality and the ministry'],
 };
 

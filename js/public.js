@@ -17,8 +17,8 @@ function renderHome() {
     <div class="hero-copy">
       <span class="eyebrow">Municipality × Ministry · one licensing service</span>
       <h1>Register and license your business <span class="hl">online.</span></h1>
-      <p class="lead">Apply from your phone, have your business graded by an evaluator, pay with Zaad or eDahab, and get a licence anyone can check with a QR code.</p>
-      <div class="btns"><a class="btn primary lg" href="#/apply">Start now <span>→</span></a><a class="btn lg" href="#/track">Track or renew</a></div>
+      <p class="lead">Reserve your business name, apply for your licence from your phone, have your business graded by an evaluator, and pay with Zaad or eDahab.</p>
+      <div class="btns"><a class="btn primary lg" href="#/apply">Apply for a licence <span>→</span></a><a class="btn lg" href="#/name">Reserve a name</a></div>
       <div class="before">
         <b>Before you start, you'll need</b>
         <ul><li>Your ID card</li><li>A phone number with Zaad or eDahab</li><li>Your business address or a nearby landmark</li></ul>
@@ -50,10 +50,22 @@ function renderHome() {
   </section>
 
   <section class="wrap section">
+    <div class="section-head"><span class="eyebrow">Services</span><h2>Two services, one place</h2></div>
+    <div class="services">
+      <a class="panel service" href="#/name"><span class="step-n">01</span><h3>Reserve a business name</h3>
+        <p>Check that your name is free and hold it for 30 days while you prepare your application.</p>
+        <div class="svc-foot"><b class="gold">${money(S.nameFee)}</b><span>Reserve a name →</span></div></a>
+      <a class="panel service" href="#/apply"><span class="step-n">02</span><h3>Business licence</h3>
+        <p>Apply, get graded by an evaluator, pay the yearly fee and receive a licence with a QR code. Renew every year.</p>
+        <div class="svc-foot"><b class="gold">${money(Math.min(...Object.values(S.fees).flatMap(f => Object.values(f))))}+ a year</b><span>Apply for a licence →</span></div></a>
+    </div>
+  </section>
+
+  <section class="wrap section">
     <div class="section-head"><span class="eyebrow">How it works</span><h2>Four steps. The same as today, now online.</h2></div>
     <ol class="steps">
       ${[
-        ['Apply', 'Online or at the municipality desk. Your business name is checked instantly.'],
+        ['Apply', 'Online or at the municipality desk, with a reserved name or a new one checked instantly.'],
         ['Evaluation', 'An evaluator visits and grades the business A–D with a recorded checklist.'],
         ['Pay', 'Zaad, eDahab or cash at the desk. Every payment gets an official receipt.'],
         ['Licence', 'A licence with a QR code, renewed every year with SMS reminders.'],
@@ -127,17 +139,20 @@ function stepGuide(current) {
 }
 
 // ---------- Apply ----------
-function renderApply() {
+function renderApply(arg, params) {
   const d = draft;
+  const res = params && params.get('res') ? findName(params.get('res')) : null;
+  const held = res && nameStatus(res) === 'reserved' ? res : null;
   view(`<section class="wrap">
     <div class="page-head"><span class="eyebrow">New licence</span><h1>Apply for a business licence</h1>
     <p class="muted">Takes about 3 minutes. We only ask for what the evaluator and the licence need.</p></div>
     <div class="form-layout">
       <form class="panel form" id="af" autocomplete="off">
-        <label>Business name<input name="name" id="bn" required placeholder="e.g. Iftin Bakery"><span class="namecheck" id="nc"></span></label>
+        ${held ? `<label>Business name<input name="name" id="bn" value="${esc(held.name)}" readonly><span class="namecheck ok" id="nc">Reserved name · ${held.id}</span></label>`
+          : `<label>Business name<input name="name" id="bn" required placeholder="e.g. Iftin Bakery"><span class="namecheck" id="nc"></span></label>`}
         <div class="grid2">
-          <label>Owner's full name<input name="owner" required></label>
-          <label>Phone (Zaad / eDahab)<input name="phone" required placeholder="063 4xx xxxx"></label>
+          <label>Owner's full name<input name="owner" required value="${held ? esc(held.owner || '') : ''}"></label>
+          <label>Phone (Zaad / eDahab)<input name="phone" required placeholder="063 4xx xxxx" value="${held ? esc(held.phone || '') : ''}"></label>
         </div>
         <div class="grid2">
           <label>Business type<select name="sector">${SECTORS.map(s => `<option value="${s.id}" ${d && d.sector === s.id ? 'selected' : ''}>${s.name}</option>`).join('')}</select></label>
@@ -145,7 +160,7 @@ function renderApply() {
         </div>
         <label>Address or landmark<input name="address" required placeholder="e.g. Near the main market"></label>
         ${d ? `<div class="note">Your fee estimate is attached: likely grade <b>${d.grade}</b>, about <b>${money(S.fees[d.sector][d.grade])}</b> a year. The evaluator confirms it on the visit.</div>` : ''}
-        <div class="note">The name check is free. Your name is held for 30 days while your application is processed.</div>
+        ${held ? '' : `<div class="note">Want to secure the name first? <a href="#/name">Reserve it for 30 days</a> before you apply.</div>`}
         <button class="btn primary lg block">Submit application</button>
       </form>
       ${stepGuide(0)}
@@ -153,7 +168,7 @@ function renderApply() {
 
   const bn = $('#bn'), nc = $('#nc');
   let timer, lastChk = null;
-  bn.oninput = () => {
+  if (!held) bn.oninput = () => {
     clearTimeout(timer);
     timer = setTimeout(async () => {
       const r = lastChk = await checkName(bn.value);
@@ -165,13 +180,13 @@ function renderApply() {
   $('#af').onsubmit = async e => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
-    const chk = await checkName(f.name);
+    const chk = held ? null : await checkName(f.name);
     if (chk && !chk.ok) { bn.focus(); return; }
     const btn = $('#af button.primary'); btn.disabled = true; btn.textContent = 'Submitting…';
     let id;
     try {
       id = await act(() => rpc('submit_application', { p_name: f.name, p_owner: f.owner, p_phone: f.phone,
-        p_sector: f.sector, p_district: f.district, p_address: f.address }));
+        p_sector: f.sector, p_district: f.district, p_address: f.address, p_reservation: held ? held.id : null }));
     } catch (err) { btn.disabled = false; btn.textContent = 'Submit application'; return; }
     await loadData();
     const b = findBiz(id) || { id, name: f.name.trim(), phone: f.phone.trim() };
@@ -193,10 +208,10 @@ function renderTrack(arg) {
   const q = decodeURIComponent(arg || '');
   view(`<section class="wrap">
     <div class="page-head"><span class="eyebrow">For business owners</span><h1>Track, pay or renew</h1>
-    <p class="muted">Enter your application number or licence number.</p></div>
+    <p class="muted">Enter your application number, licence number or name reservation number.</p></div>
     <div class="form-layout">
       <div>
-        <form class="panel row" id="tf"><input id="tq" value="${esc(q)}" placeholder="e.g. APP-26101 or HGL-2026-0105" required><button class="btn primary">Find</button></form>
+        <form class="panel row" id="tf"><input id="tq" value="${esc(q)}" placeholder="e.g. APP-26101, HGL-2026-0105 or NAM-5001" required><button class="btn primary">Find</button></form>
         <div id="tr"></div>
       </div>
       <div id="tg">${stepGuide(0)}</div>
@@ -206,6 +221,7 @@ function renderTrack(arg) {
 }
 
 function showTrack(q) {
+  if (/^NAM-/i.test(q)) { location.hash = '#/name/' + encodeURIComponent(q.toUpperCase()); return; }
   const b = findBiz(q), box = $('#tr');
   if (!b) { box.innerHTML = `<div class="panel empty">No application or licence found for <b>${esc(q)}</b>.</div>`; return; }
   const st = licStatus(b);
@@ -335,7 +351,7 @@ function renderVerify(arg, params) {
 async function checkName(n) {
   if (norm(n).length < 3) return null;
   const [r] = await rpc('name_check', { n }).catch(() => [null]);
-  if (r && r.exact) return { ok: false, msg: `"${r.exact}" is already registered. Please choose another name.` };
+  if (r && r.exact) return { ok: false, msg: `"${r.exact}" is already registered or reserved. Please choose another name.` };
   if (r && r.similar) return { ok: true, warn: true, msg: `Available. A similar name exists: "${r.similar}".` };
   return { ok: true, msg: 'This name is available.' };
 }

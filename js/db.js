@@ -10,7 +10,6 @@ const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession
 const ROLES = {
   owner:             { app: 'registration', label: 'Business owner',        group: 'Registration' },
   evaluator:         { app: 'field',        label: 'Evaluator',             group: 'Field App' },
-  inspector:         { app: 'field',        label: 'Inspector',             group: 'Field App' },
   field_supervisor:  { app: 'field',        label: 'Field supervisor',      group: 'Field App' },
   muni_clerk:        { app: 'manage',       label: 'Municipality clerk',    group: 'Management' },
   muni_officer:      { app: 'manage',       label: 'Municipality officer',  group: 'Management' },
@@ -54,31 +53,36 @@ async function switchRole(role, to) {
 }
 
 const ms = t => t ? new Date(t).getTime() : null;
+const mapName = x => ({ id: x.id, name: x.name, owner: x.owner_name, phone: x.phone, status: x.status, createdAt: ms(x.created_at),
+  paidAt: ms(x.paid_at), expiresAt: ms(x.expires_at), receipt: x.receipt, amount: x.amount == null ? null : +x.amount, method: x.method,
+  businessId: x.business_id, byDesk: x.by_desk });
 
 // Loads everything this user may see into S, in the shape the screens use.
 async function loadData() {
   if (isStaff()) {
-    const [b, p, v, r, s] = await Promise.all([
+    const [b, p, r, s, n] = await Promise.all([
       sb.from('businesses').select('*').order('created_at', { ascending: false }),
       sb.from('payments').select('*').order('paid_at'),
-      sb.from('visits').select('*').order('at'),
       sb.from('reminders').select('*'),
       sb.from('settings').select('*').single(),
+      sb.from('name_reservations').select('*').order('created_at', { ascending: false }),
     ]);
-    for (const x of [b, p, v, r, s]) if (x.error) throw new Error(x.error.message);
+    for (const x of [b, p, r, s, n]) if (x.error) throw new Error(x.error.message);
     const by = {};
     const biz = b.data.map(x => (by[x.id] = {
       id: x.id, name: x.name, owner: x.owner_name, phone: x.phone, sector: x.sector, district: x.district, address: x.address,
       status: x.status, createdAt: ms(x.created_at), answers: x.answers, score: x.score, suggested: x.suggested, grade: x.grade,
       overrideReason: x.override_reason, overrideStatus: x.override_status, overrideReviewedBy: x.override_reviewed_by,
       evaluator: x.evaluator, evaluatedAt: ms(x.evaluated_at), photos: x.photos, gps: x.gps, assignedTo: x.assigned_to,
-      licenceNo: x.licence_no, issuedAt: ms(x.issued_at), expiresAt: ms(x.expires_at), payments: [], visits: [], reminders: [],
+      licenceNo: x.licence_no, issuedAt: ms(x.issued_at), expiresAt: ms(x.expires_at), payments: [], reminders: [],
     }));
     p.data.forEach(x => by[x.business_id]?.payments.push({ receipt: x.receipt, amount: +x.amount, at: ms(x.paid_at), method: x.method, split: x.split }));
-    v.data.forEach(x => by[x.business_id]?.visits.push({ at: ms(x.at), by: x.by_name, result: x.result, note: x.note }));
     r.data.forEach(x => by[x.business_id]?.reminders.push(ms(x.sent_at)));
-    S = { biz, fees: s.data.fees, split: s.data.split };
-    const pays = biz.flatMap(x => x.payments);
+    const names = n.data.map(mapName);
+    const nameById = Object.fromEntries(names.map(x => [x.id, x]));
+    const namePays = p.data.filter(x => x.reservation_id).map(x => ({ receipt: x.receipt, amount: +x.amount, at: ms(x.paid_at), method: x.method, split: x.split, name: nameById[x.reservation_id] }));
+    S = { biz, names, namePays, fees: s.data.fees, split: s.data.split, nameFee: +s.data.name_fee };
+    const pays = [...biz.flatMap(x => x.payments), ...namePays];
     S.stats = {
       monthly: last12Months().map(m => sum(pays.filter(q => sameMonth(q.at, m)), q => q.amount)),
       collected12: sum(pays.filter(q => q.at > Date.now() - 365 * DAY), q => q.amount),
@@ -86,9 +90,9 @@ async function loadData() {
   } else {
     const snap = await rpc('registration_snapshot');
     S = {
-      fees: snap.fees, split: snap.split, stats: { monthly: snap.stats.monthly.map(Number), collected12: +snap.stats.collected12 },
+      fees: snap.fees, split: snap.split, nameFee: +snap.nameFee, names: (snap.names || []).map(mapName), namePays: [], stats: { monthly: snap.stats.monthly.map(Number), collected12: +snap.stats.collected12 },
       biz: snap.biz.map(x => ({ ...x, createdAt: ms(x.createdAt), evaluatedAt: ms(x.evaluatedAt), issuedAt: ms(x.issuedAt), expiresAt: ms(x.expiresAt),
-        payments: x.payments.map(q => ({ ...q, amount: +q.amount, at: ms(q.at) })), visits: [], reminders: [] })),
+        payments: x.payments.map(q => ({ ...q, amount: +q.amount, at: ms(q.at) })), reminders: [] })),
     };
   }
 }
