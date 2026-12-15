@@ -15,7 +15,7 @@ const SO = {
   'Demo': 'Tijaabo',
   'Concept prototype for discussion, not an official government service. All names, fees and data are fictional.': 'Nooc tijaabo ah oo looga doodayo, maaha adeeg rasmi ah oo dawladeed. Magacyada, khidmadaha iyo xogta oo dhan waa male-awaal.',
   'Reset demo': 'Dib u bilow tijaabada',
-  'Somaliland e-Business & Licensing': 'Ganacsiga iyo Ruqsadaha Elektaroonigga ah ee Somaliland',
+  'Somaliland e-Business & Licensing': 'Ruqsadaha Ganacsiga Somaliland',
   'Somaliland e-Business & Licensing (Concept Demo)': 'Ganacsiga iyo Ruqsadaha Somaliland (Tijaabo)',
   'Registration · Municipality × Ministry': 'Diiwaangelin · Dawladda Hoose × Wasaaradda',
   'Management · Municipality × Ministry': 'Maamul · Dawladda Hoose × Wasaaradda',

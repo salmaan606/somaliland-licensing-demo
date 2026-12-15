@@ -495,3 +495,5 @@ body[data-page="admin"] .foot { display: none; }
 .name-fee { display: flex; align-items: flex-end; gap: 18px; flex-wrap: wrap; }
 .name-fee label { max-width: 180px; }
 .name-fee p { margin: 0 0 8px; flex: 1; min-width: 200px; }
+/* Keep the header on one line: staff app links give way first (the demo bar's Switch role covers them). */
+@media (max-width: 1500px) { body[data-app="registration"] .nav a.staff, body[data-app="registration"] .nav .sep { display: none; } }
