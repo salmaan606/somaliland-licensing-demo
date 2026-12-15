@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · Somaliland e-Business & Licensing (Demo)</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0b0e0c">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem('sl-theme')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body data-app="login">
+  <div class="demo-bar">
+    <span><b>Demo</b> Concept prototype for discussion, not an official government service. All names, fees and data are fictional.</span>
+  </div>
+  <header class="top">
+    <div class="wrap top-in">
+      <a href="/" class="brand"><span class="logo">SL</span><span><b>Somaliland e-Business &amp; Licensing</b><small>Staff sign-in</small></span></a>
+    </div>
+  </header>
+
+  <main class="wrap login-page">
+    <form class="panel form login-form" id="lf">
+      <span class="eyebrow">Staff sign-in</span>
+      <h1>Sign in</h1>
+      <p class="muted">For municipality, ministry and field staff. Business owners don't need an account to apply.</p>
+      <label>Email<input type="email" name="email" autocomplete="username" required></label>
+      <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
+      <button class="btn primary lg block">Sign in</button>
+      <p class="hint" id="lmsg">Staff accounts are created by the system admin.</p>
+    </form>
+
+    <section class="panel login-demo">
+      <span class="eyebrow">Demo accounts</span>
+      <h2>Try any role in one click</h2>
+      <p class="muted">No password needed. Each opens the right app: Registration, the Field App or Management.</p>
+      <div id="tiles"><div class="spinner"></div></div>
+    </section>
+  </main>
+
+  <div id="toasts"></div>
+  <div id="modal" hidden></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <script src="/js/state.js"></script>
+  <script src="/js/db.js"></script>
+  <script src="/js/public.js"></script>
+  <script src="/js/evaluator.js"></script>
+  <script src="/js/admin.js"></script>
+  <script src="/js/demo.js"></script>
+  <script src="/js/app.js"></script>
+  <script>
+    (async () => {
+      try { await ensureSession(); } catch (e) { $('#tiles').innerHTML = `<p class="muted">Couldn't reach the database. ${esc(e.message)}</p>`; return; }
+      $('#tiles').innerHTML = roleTiles();
+    })();
+    $('#lf').onsubmit = async e => {
+      e.preventDefault();
+      const f = Object.fromEntries(new FormData(e.target));
+      $('#lmsg').textContent = 'Signing in…';
+      const { error } = await sb.auth.signInWithPassword({ email: f.email, password: f.password });
+      if (error) { $('#lmsg').textContent = error.message; return; }
+      await ensureSession();
+      location.href = APP_PATH[ROLES[ME.role].app];
+    };
+  </script>
+</body>
+</html>

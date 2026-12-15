@@ -60,9 +60,9 @@ function modal(html) {
   m.hidden = false;
   return m;
 }
-function closeModal() { $('#modal').hidden = true; $('#modal').innerHTML = ''; }
+function closeModal() { $('#modal').hidden = true; $('#modal').innerHTML = ''; $('#modal').classList.remove('wide'); }
 
-function verifyUrl(no) { return location.href.split('#')[0] + '#/verify?q=' + encodeURIComponent(no); }
+function verifyUrl(no) { return location.origin + '/#/verify?q=' + encodeURIComponent(no); }
 function makeQR(el, text, size) {
   if (window.QRCode) new QRCode(el, { text, width: size, height: size, colorDark: '#1b1a17', colorLight: '#f3eee2', correctLevel: QRCode.CorrectLevel.M });
   else el.innerHTML = '<div class="qr-missing">QR</div>';
@@ -101,25 +101,58 @@ function parseHash() {
   return { name: parts[0] || '', arg: parts[1], params: new URLSearchParams(qs || '') };
 }
 
-const routes = {
-  '': renderHome, apply: renderApply, track: renderTrack, licence: renderLicence,
-  verify: renderVerify, evaluator: renderEvaluator, admin: renderAdmin,
+// Each of the three apps has its own pages; they share one database and these helpers.
+const APP = document.body.dataset.app || 'registration';
+const ROUTES = {
+  registration: { '': renderHome, apply: renderApply, track: renderTrack, licence: renderLicence, verify: renderVerify },
+  field: { '': renderEvaluator, evaluator: renderEvaluator },
+  manage: { '': renderAdmin, admin: renderAdmin, apply: renderApply, track: renderTrack, licence: renderLicence },
 };
+const routes = ROUTES[APP];
 
 function route() {
   clearCharts();
   closeModal();
   const { name, arg, params } = parseHash();
   document.body.dataset.page = name || 'home';
-  (routes[name] || renderHome)(arg, params);
+  if (!allowedHere()) { renderWrongApp(); return; }
+  (routes[name] || routes[''])(arg, params);
   $$('.nav a').forEach(a => a.classList.toggle('active', a.dataset.r === name));
   window.scrollTo(0, 0);
 }
 
-window.addEventListener('hashchange', route);
-document.addEventListener('DOMContentLoaded', () => {
-  load();
+function allowedHere() { return APP === 'registration' || ROLES[ME.role].app === APP; }
+function renderWrongApp() {
+  const who = APP === 'field' ? 'field staff (evaluators, inspectors and supervisors)' : 'municipality and ministry staff';
+  view(`<section class="wrap narrow gate"><div class="panel">
+    <span class="eyebrow">${APP === 'field' ? 'Field App' : 'Management'}</span>
+    <h1>This app is for ${who}</h1>
+    <p class="muted">You're signed in as <b>${ROLES[ME.role].label}</b>. Pick a staff role below, or <a href="/login/">sign in with a staff account</a>.</p>
+    ${roleTiles(APP)}</div></section>`);
+}
+
+// Re-reads the database and redraws the current page.
+async function refresh() { await loadData(); route(); }
+
+// Runs a database action with a busy state and a readable error.
+async function act(fn, okMsg) {
+  try { const r = await fn(); if (okMsg) toast(okMsg); return r; }
+  catch (e) { toast(`<b>Not saved.</b> ${esc(e.message)}`); throw e; }
+}
+
+window.addEventListener('hashchange', () => { if (routes) route(); });
+document.addEventListener('DOMContentLoaded', async () => {
+  if (!routes) return; // sign-in page runs its own small script
+  view(`<div class="loading"><div class="spinner"></div><p class="muted">Loading…</p></div>`);
+  try { await ensureSession(); await loadData(); }
+  catch (e) {
+    // Field App without signal: open from what was saved on the phone last time.
+    const c = APP === 'field' && JSON.parse(localStorage.getItem('sl-field-cache') || 'null');
+    if (c) { S = c.S; Object.assign(ME, c.ME); demoBar(); route(); toast('Offline: showing the data saved on this phone.'); return; }
+    view(`<section class="wrap narrow"><div class="panel empty">Couldn't reach the database. ${esc(e.message)} <button class="btn sm" onclick="location.reload()">Try again</button></div></section>`); return; }
+  demoBar();
   route();
+  if (APP === 'field') flushQueue();
   $('#theme').onclick = () => {
     const t = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
     document.documentElement.dataset.theme = t;
@@ -128,7 +161,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const y = window.scrollY; route(); window.scrollTo(0, y);
   };
   if (document.documentElement.dataset.theme === 'light') $('meta[name="theme-color"]').content = '#ffffff';
-  $('#reset').onclick = () => {
-    if (confirm('Reset all demo data to the starting point?')) { resetDemo(); route(); toast('Demo data reset.'); }
+  $('#reset').onclick = async () => {
+    if (!confirm('Reset the shared demo data to the starting point? This affects everyone viewing the demo.')) return;
+    await act(resetDemo, 'Demo data reset.'); await refresh();
   };
 });

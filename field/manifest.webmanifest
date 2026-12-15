@@ -1,0 +1,11 @@
+{
+  "name": "SL Licensing Field App (Demo)",
+  "short_name": "Field App",
+  "description": "Evaluator and inspector app for the Somaliland e-Business & Licensing concept demo.",
+  "start_url": "/field/",
+  "scope": "/field/",
+  "display": "standalone",
+  "background_color": "#0b0e0c",
+  "theme_color": "#178a32",
+  "icons": [{ "src": "/field/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

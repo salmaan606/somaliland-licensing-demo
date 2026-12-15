@@ -5,11 +5,10 @@ let draft = null; // answers carried from the fee estimator into the application
 function renderHome() {
   const lic = S.biz.filter(b => b.status === 'licensed');
   const active = lic.filter(b => licStatus(b) !== 'expired');
-  const pays = S.biz.flatMap(b => b.payments);
   const months = last12Months();
-  const monthly = months.map(d => sum(pays.filter(p => sameMonth(p.at, d)), p => p.amount));
+  const monthly = S.stats.monthly;
   const issued = months.map(d => lic.filter(b => sameMonth(b.issuedAt, d)).length);
-  const collected = sum(pays.filter(p => p.at > Date.now() - 365 * DAY), p => p.amount);
+  const collected = S.stats.collected12;
   const show = lic.find(b => licStatus(b) === 'active' && b.sector === 'pharmacy') || lic.find(b => licStatus(b) === 'active');
   const sampleBad = lic.find(b => licStatus(b) === 'expired');
 
@@ -153,33 +152,37 @@ function renderApply() {
     </div></section>`);
 
   const bn = $('#bn'), nc = $('#nc');
+  let timer, lastChk = null;
   bn.oninput = () => {
-    const r = checkName(bn.value);
-    nc.className = 'namecheck ' + (!r ? '' : !r.ok ? 'bad' : r.warn ? 'warn' : 'ok');
-    nc.textContent = r ? r.msg : '';
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      const r = lastChk = await checkName(bn.value);
+      nc.className = 'namecheck ' + (!r ? '' : !r.ok ? 'bad' : r.warn ? 'warn' : 'ok');
+      nc.textContent = r ? r.msg : '';
+    }, 250);
   };
 
-  $('#af').onsubmit = e => {
+  $('#af').onsubmit = async e => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
-    const chk = checkName(f.name);
+    const chk = await checkName(f.name);
     if (chk && !chk.ok) { bn.focus(); return; }
-    const b = {
-      id: 'APP-' + (++S.seq), name: f.name.trim(), owner: f.owner.trim(), phone: f.phone.trim(),
-      sector: f.sector, district: f.district, address: f.address.trim(),
-      status: 'submitted', createdAt: Date.now(), payments: [], visits: [], reminders: [],
-      selfGrade: d && d.sector === f.sector ? d.grade : null,
-    };
+    const btn = $('#af button.primary'); btn.disabled = true; btn.textContent = 'Submitting…';
+    let id;
+    try {
+      id = await act(() => rpc('submit_application', { p_name: f.name, p_owner: f.owner, p_phone: f.phone,
+        p_sector: f.sector, p_district: f.district, p_address: f.address }));
+    } catch (err) { btn.disabled = false; btn.textContent = 'Submit application'; return; }
+    await loadData();
+    const b = findBiz(id) || { id, name: f.name.trim(), phone: f.phone.trim() };
     draft = null;
-    S.biz.unshift(b);
-    save();
-    sms(b.phone, `Application ${b.id} received for "${b.name}". An evaluator will contact you within 2 working days.`);
+    sms(f.phone.trim(), `Application ${b.id} received for "${b.name}". An evaluator will contact you within 2 working days.`);
     $('.form-layout').innerHTML = `<div class="panel done">
       <div class="done-ic">✓</div><h2>Application received</h2>
       <p class="muted">Your tracking number</p><div class="track-no">${b.id}</div>
       <p class="muted">Sent to the owner by SMS. Next, an evaluator visits the business and records its grade.</p>
       <div class="btns center">
-        <a class="btn primary" href="#/evaluator/${b.id}">Continue as the evaluator →</a>
+        <button class="btn primary" data-switch="evaluator" data-to="/field/#/evaluator/${b.id}">Demo: continue as the evaluator →</button>
         <a class="btn" href="#/track/${b.id}">Track application</a>
       </div></div>${stepGuide(1)}`;
   };
@@ -212,11 +215,13 @@ function showTrack(q) {
   const steps = [
     ['Application submitted', b.createdAt, true],
     ['Evaluated and graded' + (b.grade ? ` · Grade ${b.grade}` : ''), b.evaluatedAt, !!b.grade],
-    ['Fee paid' + (lastPay ? ` · ${money(lastPay.amount)}` : ''), lastPay && lastPay.at, !!lastPay],
+    ['Fee paid' + (lastPay ? ` · ${money(lastPay.amount)}` : ''), lastPay ? lastPay.at : b.issuedAt, !!lastPay || b.status === 'licensed'],
     ['Licence issued' + (b.licenceNo ? ` · ${b.licenceNo}` : ''), b.issuedAt, b.status === 'licensed'],
   ];
   let action = '';
-  if (st === 'submitted') action = `<div class="panel note-card">Waiting for an evaluator to visit. <a href="#/evaluator/${b.id}">Open it in the evaluator app (demo) →</a></div>`;
+  if (st === 'submitted') action = `<div class="panel note-card">Waiting for an evaluator to visit. <a href="#" data-switch="evaluator" data-to="/field/#/evaluator/${b.id}">Demo: open it in the Field App as the evaluator →</a></div>`;
+  else if (b.overrideStatus === 'pending') action = `<div class="panel note-card">Graded <b>${b.grade}</b>. The evaluator changed the suggested grade, so a field supervisor is checking it before you pay.
+      <a href="#" data-switch="field_supervisor" data-to="/field/#/evaluator">Demo: review it as the supervisor →</a></div>`;
   else if (st === 'evaluated') action = payPanel(b, false);
   else if (st === 'expired' || st === 'expiring') action = payPanel(b, true) + `<div class="btns center"><a class="btn" href="#/licence/${b.id}">View current licence</a></div>`;
   else action = `<div class="panel note-card ok">Licence valid until <b>${fmtDate(b.expiresAt)}</b>. You'll get an SMS reminder 30 days before it expires.
@@ -243,9 +248,9 @@ function payPanel(b, renew) {
       <div class="amount"><small>Yearly fee</small><b>${money(fee)}</b></div>
     </div>
     <div class="methods">
-      ${['Zaad', 'eDahab', 'Cash at desk'].map((m, i) => `<label class="method"><input type="radio" name="pm" value="${m}" ${i === 0 ? 'checked' : ''}><span>${m}</span></label>`).join('')}
+      ${['Zaad', 'eDahab', ...(can('muni_clerk', 'muni_officer', 'muni_director') ? ['Cash at desk'] : [])].map((m, i) => `<label class="method"><input type="radio" name="pm" value="${m}" ${i === 0 ? 'checked' : ''}><span>${m}</span></label>`).join('')}
     </div>
-    <label>Phone number<input id="pp" value="${esc(b.phone)}"></label>
+    <label>Phone number<input id="pp" value="${esc(b.phone || '')}" placeholder="063 4xx xxxx"></label>
     <button class="btn primary lg block" id="paybtn">Pay ${money(fee)}</button>
     <p class="hint center">Demo only: no real payment is made.</p>
   </div>`;
@@ -253,24 +258,30 @@ function payPanel(b, renew) {
 
 function startPayment(b) {
   const method = ($('input[name=pm]:checked') || {}).value || 'Zaad';
-  const phone = $('#pp').value.trim() || b.phone;
+  const phone = $('#pp').value.trim() || b.phone || '';
   const cash = method === 'Cash at desk';
   modal(`<div class="spinner"></div><h3>${cash ? 'Recording cash payment…' : 'Payment request sent'}</h3>
     <p class="muted">${cash ? 'The desk officer confirms the cash and the system issues a digital receipt.' : `Approve the ${money(feeFor(b))} payment on ${esc(phone)} (${method}).`}</p>`);
-  setTimeout(() => {
-    const p = payLicence(b, method);
+  setTimeout(async () => {
+    let p;
+    try { p = await rpc('pay_licence', { p_id: b.id, p_method: method }); }
+    catch (err) { modal(`<h3>Payment not made</h3><p class="muted">${esc(err.message)}</p><button class="btn block" onclick="closeModal()">Close</button>`); return; }
+    p = { ...p, amount: +p.amount };
+    await loadData();
+    b = findBiz(b.id);
     modal(`<div class="done-ic">✓</div><h3>Payment confirmed</h3>
       <p class="muted">Receipt <b class="mono">${p.receipt}</b> · ${money(p.amount)} via ${method}</p>
       <p class="muted small">Paid straight into the government account and split automatically: ${p.split}% municipality, ${100 - p.split}% ministry.</p>
       <a class="btn primary block" href="#/licence/${b.id}">View licence</a>`);
-    sms(phone, `Payment of ${money(p.amount)} received. Receipt ${p.receipt}. Licence ${b.licenceNo} valid until ${fmtDate(b.expiresAt)}.`);
-  }, 1800);
+    sms(phone || 'owner', `Payment of ${money(p.amount)} received. Receipt ${p.receipt}. Licence ${b.licenceNo} valid until ${fmtDate(b.expiresAt)}.`);
+  }, 1400);
 }
 
 // ---------- Licence ----------
-function renderLicence(arg) {
+async function renderLicence(arg) {
   const b = findBiz(decodeURIComponent(arg || ''));
   if (!b || b.status !== 'licensed') { view(`<section class="wrap narrow"><div class="panel empty">Licence not found.</div></section>`); return; }
+  if (!b.owner) { const c = await rpc('licence_card', { q: b.id }).catch(() => null); if (c) Object.assign(b, { owner: c.owner, address: c.address }); }
   const st = licStatus(b);
   const p = b.payments[b.payments.length - 1];
   view(`<section class="wrap licence-page">
@@ -280,8 +291,8 @@ function renderLicence(arg) {
       ${chip(st)}
       <dl class="kv">
         <dt>Licence no.</dt><dd class="mono">${b.licenceNo}</dd>
-        <dt>Last payment</dt><dd>${money(p.amount)} · ${p.method}</dd>
-        <dt>Receipt</dt><dd class="mono">${p.receipt}</dd>
+        ${p ? `<dt>Last payment</dt><dd>${money(p.amount)} · ${p.method}</dd>
+        <dt>Receipt</dt><dd class="mono">${p.receipt}</dd>` : ''}
         <dt>Next renewal</dt><dd>${fmtDate(b.expiresAt)}</dd>
       </dl>
       <p class="muted small">Display this licence at your premises. Anyone can scan the QR code to check it is genuine and current.</p>
@@ -318,4 +329,13 @@ function renderVerify(arg, params) {
       ${chip(st)}</div>`;
   }).join('')
     : `<div class="panel empty">No business found for <b>${esc(q)}</b>. If a business shows a licence that isn't listed here, it may be fake.</div>`;
+}
+
+// Business name check against the whole register (exact match blocked, similar names flagged).
+async function checkName(n) {
+  if (norm(n).length < 3) return null;
+  const [r] = await rpc('name_check', { n }).catch(() => [null]);
+  if (r && r.exact) return { ok: false, msg: `"${r.exact}" is already registered. Please choose another name.` };
+  if (r && r.similar) return { ok: true, warn: true, msg: `Available. A similar name exists: "${r.similar}".` };
+  return { ok: true, msg: 'This name is available.' };
 }

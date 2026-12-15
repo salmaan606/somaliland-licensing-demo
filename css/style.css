@@ -435,3 +435,43 @@ body[data-page="admin"] .foot { display: none; }
 [data-theme="light"] .top { box-shadow: 0 1px 0 var(--line), 0 6px 20px rgba(16,35,26,.04); }
 [data-theme="light"] .panel { box-shadow: 0 1px 2px rgba(16,35,26,.05); }
 [data-theme="light"] .lcard { box-shadow: 0 0 0 1px var(--cream-line); }
+
+/* Demo role switcher */
+.who-chip { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.who-chip b { background: none !important; color: inherit !important; font: inherit !important; text-transform: none !important; letter-spacing: 0 !important; padding: 0 !important; }
+.who-chip button, .demo-bar #reset { background: transparent; color: var(--demo-ink); border: 1.5px solid rgba(29,23,4,.35); border-radius: 99px; padding: 2px 12px; font: 600 12px var(--sans); cursor: pointer; }
+.who-chip button { background: var(--demo-ink); color: var(--demo); border-color: var(--demo-ink); }
+#modal.wide .modal-card { max-width: 920px; width: 100%; max-height: 88vh; overflow: auto; }
+.role-groups { display: grid; gap: 18px; margin-top: 14px; }
+.rg-h { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+.rg-h b { font-size: 14px; } .rg-h small { color: var(--muted); font-size: 12.5px; }
+.role-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.role-tile { position: relative; text-align: left; background: var(--panel2); border: 1px solid var(--line2); border-radius: 12px; padding: 12px 14px; cursor: pointer; color: var(--text); font: inherit; transition: .15s; }
+.role-tile:hover { border-color: var(--accent); transform: translateY(-1px); }
+.role-tile b { display: block; font-size: 14px; } .role-tile small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 3px; line-height: 1.4; }
+.role-tile.on { border-color: var(--accent); background: var(--accent-soft); }
+.role-tile i { position: absolute; top: 10px; right: 10px; font: 500 10px var(--mono); text-transform: uppercase; color: var(--accent); font-style: normal; }
+.role-tile:disabled { opacity: .6; cursor: wait; }
+.gate { padding-top: 48px; padding-bottom: 48px; }
+.loading { display: grid; place-items: center; gap: 10px; padding: 120px 0; }
+
+/* Sign-in page */
+.login-page { display: grid; grid-template-columns: minmax(0, 380px) 1fr; gap: 24px; align-items: start; padding-top: 44px; padding-bottom: 60px; }
+.login-form h1 { margin-bottom: 0; }
+
+/* Field App extras */
+.ps-sync.wait { color: var(--amber); } .ps-sync.off { color: var(--red); }
+.ps-card .row2 { display: flex; gap: 8px; margin-top: 10px; }
+.ps-card select { margin-top: 8px; padding: 8px 10px; font-size: 13.5px; }
+.ps-item small.mine { color: var(--accent); font-weight: 600; }
+.check.warn .check-ic { background: var(--amber-soft); color: var(--amber); }
+
+@media (max-width: 900px) { .login-page { grid-template-columns: 1fr; } }
+/* On a phone the Field App fills the screen instead of sitting in a phone frame. */
+@media (max-width: 720px) {
+  body[data-app="field"] .foot, body[data-app="field"] .ev-side { display: none; }
+  body[data-app="field"] .ev-layout { padding: 0; }
+  body[data-app="field"] .ev-layout .phone-screen { border: 0; border-radius: 0; min-height: calc(100vh - 140px); }
+  .who-chip { flex-wrap: wrap; justify-content: center; }
+}
+.switcher { text-align: left; }

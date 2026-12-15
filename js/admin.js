@@ -2,8 +2,19 @@
 
 const ADMIN_TABS = [
   ['overview', 'Overview'], ['applications', 'Applications'], ['renewals', 'Renewals'], ['payments', 'Payments'],
-  ['inspections', 'Inspections'], ['businesses', 'Businesses'], ['settings', 'Settings'],
+  ['inspections', 'Inspections'], ['businesses', 'Businesses'], ['settings', 'Settings'], ['staff', 'Staff'],
 ];
+// What each level sees in Management.
+const TABS_FOR = {
+  muni_clerk: ['applications', 'payments', 'businesses'],
+  muni_officer: ['overview', 'applications', 'renewals', 'payments', 'inspections', 'businesses'],
+  muni_director: ['overview', 'applications', 'renewals', 'payments', 'inspections', 'businesses', 'settings'],
+  ministry_officer: ['overview', 'payments', 'businesses'],
+  ministry_director: ['overview', 'payments', 'businesses', 'settings'],
+  admin: ['overview', 'applications', 'renewals', 'payments', 'inspections', 'businesses', 'settings', 'staff'],
+};
+const isDesk = () => can('muni_clerk', 'muni_officer', 'muni_director');
+const canRemind = () => can('muni_officer', 'muni_director', 'admin');
 // Chart colours come from the active theme's CSS variables, read at render time.
 const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const C = {
@@ -14,20 +25,21 @@ const C = {
 
 function renderAdmin(arg) {
   clearCharts();
-  const tab = ADMIN_TABS.some(t => t[0] === arg) ? arg : 'overview';
+  const mine = TABS_FOR[ME.role] || [];
+  const tab = mine.includes(arg) ? arg : mine[0];
   const d = adminData();
   view(`<section class="app-shell">
     <aside class="side">
       <div class="side-brand"><span class="logo">SL</span><b>e-Licensing</b></div>
-      <nav>${ADMIN_TABS.map(([id, label]) => `<a href="#/admin/${id}" class="${id === tab ? 'on' : ''}">${label}
+      <nav>${ADMIN_TABS.filter(([id]) => mine.includes(id)).map(([id, label]) => `<a href="#/admin/${id}" class="${id === tab ? 'on' : ''}">${label}
         ${id === 'renewals' && d.chase.length ? `<span class="badge">${d.chase.length}</span>` : ''}
         ${id === 'applications' && d.pendingEval ? `<span class="badge">${d.pendingEval}</span>` : ''}</a>`).join('')}</nav>
-      <div class="side-foot"><small>Signed in as</small><b>Licensing Office</b><span>Hargeisa</span></div>
+      <div class="side-foot"><small>Signed in as</small><b>${esc(ME.name || ROLES[ME.role].label)}</b><span>${esc(ROLES[ME.role].label)}</span></div>
     </aside>
     <div class="app-main" id="am"></div>
   </section>`);
   ({ overview: adOverview, applications: adApplications, renewals: adRenewals, payments: adPayments,
-     inspections: adInspections, businesses: adBusinesses, settings: adSettings })[tab](d);
+     inspections: adInspections, businesses: adBusinesses, settings: adSettings, staff: adStaff })[tab](d);
 }
 
 function adminData() {
@@ -54,12 +66,12 @@ function adminData() {
 function adHead(title, sub, action = '') {
   return `<div class="am-head"><div><h1>${title}</h1><p class="muted">${sub}</p></div>${action}</div>`;
 }
-const newAppBtn = `<a class="btn primary" href="#/apply">+ New application</a>`;
+const newAppBtnHtml = () => isDesk() ? `<a class="btn primary" href="#/apply">+ Desk application</a>` : '';
 
 function appRow(b) {
   return `<tr><td class="mono">${b.licenceNo || b.id}</td><td><b>${esc(b.name)}</b></td><td>${sectorName(b.sector)}</td>
     <td>${esc(b.district)}</td><td>${gradeTag(b.grade)}</td><td>${chip(licStatus(b))}</td>
-    <td class="r">${b.status === 'submitted' ? `<a class="btn sm" href="#/evaluator/${b.id}">Evaluate</a>` : b.licenceNo ? `<a class="btn sm" href="#/licence/${b.id}">Open</a>` : `<a class="btn sm" href="#/track/${b.id}">Open</a>`}</td></tr>`;
+    <td class="r">${b.status === 'submitted' ? `<button class="btn sm" data-switch="evaluator" data-to="/field/#/evaluator/${b.id}" title="Demo: opens the Field App as the evaluator">Evaluate</button>` : b.licenceNo ? `<a class="btn sm" href="#/licence/${b.id}">Open</a>` : `<a class="btn sm" href="#/track/${b.id}">Open</a>`}</td></tr>`;
 }
 const appHead = `<thead><tr><th>ID</th><th>Business</th><th>Type</th><th>District</th><th>Grade</th><th>Status</th><th></th></tr></thead>`;
 
@@ -74,7 +86,7 @@ function monthLabels(d) { return d.months.map(m => m.toLocaleDateString('en-GB',
 function adOverview(d) {
   const times = S.biz.filter(b => b.issuedAt && b.createdAt).map(b => Math.max(0.5, (b.payments[0].at - b.createdAt) / DAY));
   const avg = times.length ? sum(times, x => x) / times.length : 0;
-  $('#am').innerHTML = adHead('Licence applications', `Hargeisa · as of ${fmtDate(d.now)}`, newAppBtn) + `
+  $('#am').innerHTML = adHead('Licence applications', `Hargeisa · as of ${fmtDate(d.now)}`, newAppBtnHtml()) + `
     <div class="kpi-row four">
       <div class="panel kpi"><small>Submitted · 12 months</small><b>${sum(d.apps, x => x)}</b>${spark(d.apps, C.text)}</div>
       <div class="panel kpi"><small>Approved · 12 months</small><b class="gold">${sum(d.approved, x => x)}</b>${spark(d.approved)}</div>
@@ -107,14 +119,17 @@ function splitChart(d, withSlider) {
   chart($('#cs'), { type: 'doughnut', data: { labels: ['Municipality', 'Ministry'], datasets: [{ data: legend(), backgroundColor: [C.gold, C.dim], borderWidth: 0 }] },
     options: { responsive: true, maintainAspectRatio: false, cutout: '72%', plugins: { legend: { display: false } } } });
   const cs = charts[charts.length - 1];
-  if (withSlider) $('#sp').oninput = e => { S.split = +e.target.value; save(); $('#spv').textContent = S.split + '%'; const v = legend(); if (cs) { cs.data.datasets[0].data = v; cs.update(); } };
+  if (withSlider && $('#sp')) {
+    $('#sp').oninput = e => { S.split = +e.target.value; $('#spv').textContent = S.split + '%'; const v = legend(); if (cs) { cs.data.datasets[0].data = v; cs.update(); } };
+    $('#sp').onchange = () => act(() => rpc('update_settings', { p_split: S.split }), `Split saved: ${S.split}% municipality, ${100 - S.split}% ministry.`);
+  }
 }
 
 // ---------- Applications ----------
 function adApplications() {
   const filters = [['all', 'All'], ['submitted', 'Awaiting evaluation'], ['evaluated', 'Awaiting payment'], ['active', 'Valid'], ['expired', 'Expired']];
   let f = 'all';
-  $('#am').innerHTML = adHead('Applications', 'Every application, from submission to licence.', newAppBtn) +
+  $('#am').innerHTML = adHead('Applications', 'Every application, from submission to licence.', newAppBtnHtml()) +
     `<div class="filters">${filters.map(([k, l]) => `<button data-f="${k}" class="${k === f ? 'on' : ''}">${l}</button>`).join('')}</div>
      <div class="panel"><div class="table-wrap scroll tall"><table class="tbl">${appHead}<tbody id="at"></tbody></table></div></div>`;
   const draw = () => {
@@ -129,7 +144,7 @@ function adApplications() {
 function adRenewals(d) {
   const remindedToday = b => b.reminders.some(t => d.now - t < DAY);
   $('#am').innerHTML = adHead('Renewals', 'Licences are paid every year. These are expired or expire within 30 days.',
-    `<button class="btn primary" id="remall" ${d.chase.length ? '' : 'disabled'}>Send SMS to all (${d.chase.length})</button>`) + `
+    canRemind() ? `<button class="btn primary" id="remall" ${d.chase.length ? '' : 'disabled'}>Send SMS to all (${d.chase.length})</button>` : '') + `
     <div class="kpi-row three">
       <div class="panel kpi"><small>Unpaid · expired</small><b class="red">${money(sum(d.expired, feeFor))}</b><span class="muted small">${d.expired.length} licences</span></div>
       <div class="panel kpi"><small>Due in 30 days</small><b class="gold">${money(sum(d.expiring, feeFor))}</b><span class="muted small">${d.expiring.length} licences</span></div>
@@ -138,7 +153,7 @@ function adRenewals(d) {
     <div class="panel"><div class="table-wrap scroll tall"><table class="tbl"><thead><tr><th>Licence</th><th>Business</th><th>District</th><th>Grade</th><th>Status</th><th>Expiry</th><th class="r">Owed</th><th></th></tr></thead><tbody>
       ${d.chase.map(b => `<tr><td class="mono">${b.licenceNo}</td><td><b>${esc(b.name)}</b><small>${esc(b.owner)}</small></td><td>${esc(b.district)}</td><td>${gradeTag(b.grade)}</td>
         <td>${chip(licStatus(b))}</td><td>${fmtDate(b.expiresAt)}</td><td class="r mono">${money(feeFor(b))}</td>
-        <td class="r">${remindedToday(b) ? '<span class="muted small">Reminded ✓</span>' : `<button class="btn sm" data-rem="${b.id}">Send SMS</button>`}</td></tr>`).join('')
+        <td class="r">${remindedToday(b) ? '<span class="muted small">Reminded ✓</span>' : canRemind() ? `<button class="btn sm" data-rem="${b.id}">Send SMS</button>` : ''}</td></tr>`).join('')
         || '<tr><td colspan="8" class="muted">Nothing to chase. Every licence is paid up.</td></tr>'}
     </tbody></table></div></div>
     <p class="hint">In the live system reminders go out automatically 30 days, 7 days and 1 day before expiry, and inspectors see expired licences on their monthly visits.</p>`;
@@ -146,8 +161,16 @@ function adRenewals(d) {
     b.reminders.push(Date.now());
     return `Your licence ${b.licenceNo} ${licStatus(b) === 'expired' ? 'has expired' : 'expires on ' + fmtDate(b.expiresAt)}. Renew for ${money(feeFor(b))} with Zaad or eDahab, ref ${b.id}.`;
   };
-  $$('[data-rem]').forEach(btn => btn.onclick = () => { const b = findBiz(btn.dataset.rem); sms(b.phone, remind(b)); save(); btn.outerHTML = '<span class="muted small">Reminded ✓</span>'; });
-  $('#remall').onclick = () => { d.chase.forEach(b => { if (!remindedToday(b)) remind(b); }); save(); toast(`${d.chase.length} SMS reminders sent.`); renderAdmin('renewals'); };
+  $$('[data-rem]').forEach(btn => btn.onclick = async () => {
+    const b = findBiz(btn.dataset.rem);
+    await act(() => rpc('send_reminders', { p_ids: [b.id] }));
+    sms(b.phone, remind(b)); btn.outerHTML = '<span class="muted small">Reminded ✓</span>';
+  });
+  if ($('#remall')) $('#remall').onclick = async () => {
+    const list = d.chase.filter(b => !remindedToday(b));
+    await act(() => rpc('send_reminders', { p_ids: list.map(b => b.id) }), `${list.length} SMS reminders sent.`);
+    await refresh();
+  };
 }
 
 // ---------- Payments ----------
@@ -156,7 +179,8 @@ function adPayments(d) {
     <div class="grid-2-1">
       <div class="panel"><div class="card-h"><h3>Collected per month</h3><span class="mono gold">${money(d.collected)}</span></div><div class="chart-box"><canvas id="cm"></canvas></div></div>
       <div class="panel"><div class="card-h"><h3>Revenue split</h3></div><div class="chart-box sm"><canvas id="cs"></canvas></div>
-        <label class="split">Municipality share <b id="spv">${S.split}%</b><input type="range" min="0" max="100" step="5" id="sp" value="${S.split}"></label>
+        ${can('muni_director', 'ministry_director', 'admin') ? `<label class="split">Municipality share <b id="spv">${S.split}%</b><input type="range" min="0" max="100" step="5" id="sp" value="${S.split}"></label>`
+          : `<p class="muted small">Agreed split: <b>${S.split}% municipality, ${100 - S.split}% ministry</b>. Only the directors can change it.</p>`}
         <div class="split-legend" id="sl"></div><p class="hint">The agreed share applies to every new payment automatically.</p></div>
     </div>
     <div class="panel"><div class="card-h"><h3>Recent payments</h3></div><div class="table-wrap scroll tall"><table class="tbl">
@@ -182,10 +206,10 @@ function adInspections(d) {
           <td class="r mono">${mine.length ? (sum(mine, b => b.score) / mine.length).toFixed(1) : '—'}</td>
           <td class="r">${changed ? `<span class="chip warn"><i></i>${changed}</span>` : '<span class="mono">0</span>'}</td></tr>`;
       }).join('')}</tbody></table></div></div>
-    <div class="panel"><div class="card-h"><h3>Recent monthly visits</h3><a class="small" href="#/evaluator">Open field app →</a></div>
+    <div class="panel"><div class="card-h"><h3>Recent monthly visits</h3><a class="small" href="#" data-switch="inspector">Demo: open the Field App →</a></div>
       <div class="table-wrap scroll"><table class="tbl"><thead><tr><th>Date</th><th>Business</th><th>Inspector</th><th>Result</th></tr></thead><tbody>
       ${visits.slice(0, 30).map(v => `<tr><td>${fmtDate(v.at)}</td><td><b>${esc(v.b.name)}</b><small class="mono">${v.b.licenceNo}</small></td><td>${esc(v.by)}</td>
-        <td>${v.result === 'expired' ? '<span class="chip bad"><i></i>Expired · notice sent</span>' : '<span class="chip ok"><i></i>Licence valid</span>'}</td></tr>`).join('')}
+        <td>${v.result === 'ok' ? '<span class="chip ok"><i></i>Licence valid</span>' : `<span class="chip bad"><i></i>Expired${v.result === 'notice' ? ' · notice sent' : ''}</span>`}</td></tr>`).join('')}
       </tbody></table></div></div>`;
 }
 
@@ -206,16 +230,35 @@ function adBusinesses(d) {
 }
 
 // ---------- Settings ----------
-function adSettings() {
+function adSettings(d) {
+  const fees = can('muni_director', 'admin');
   $('#am').innerHTML = adHead('Settings', 'Set by the government. Changes apply to new evaluations and renewals.',
-    `<button class="btn primary" id="savefees">Save fees</button>`) + `
-    <div class="panel"><div class="card-h"><h3>Yearly licence fees</h3></div><div class="table-wrap">${feeTable(true)}</div></div>
+    fees ? `<button class="btn primary" id="savefees">Save fees</button>` : '') + `
+    <div class="panel"><div class="card-h"><h3>Yearly licence fees</h3>${fees ? '' : '<span class="muted small">Set by the municipality director</span>'}</div><div class="table-wrap">${feeTable(fees)}</div></div>
+    <div class="panel"><div class="card-h"><h3>Revenue split</h3></div><div class="chart-box sm"><canvas id="cs"></canvas></div>
+      <label class="split">Municipality share <b id="spv">${S.split}%</b><input type="range" min="0" max="100" step="5" id="sp" value="${S.split}"></label>
+      <div class="split-legend" id="sl"></div><p class="hint">Agreed between the two directors. Applies to every new payment.</p></div>
     <div class="panel"><div class="card-h"><h3>Grading rule</h3></div>
       <p class="muted">The evaluator answers four questions (premises size, location, staff, stock and equipment), each scored 1–4. The total suggests a grade, and the evaluator must give a reason to change it.</p>
       <div class="rule-row"><div><b>A</b><span>13–16</span></div><div><b>B</b><span>10–12</span></div><div><b>C</b><span>7–9</span></div><div><b>D</b><span>4–6</span></div></div></div>`;
-  $('#savefees').onclick = () => {
-    $$('.fees input').forEach(i => { S.fees[i.dataset.s][i.dataset.g] = Math.max(0, +i.value || 0); });
-    save();
-    toast('Fee table saved.');
+  splitChart(d, true);
+  if (fees) $('#savefees').onclick = async () => {
+    const f = JSON.parse(JSON.stringify(S.fees));
+    $$('.fees input').forEach(i => { f[i.dataset.s][i.dataset.g] = Math.max(0, +i.value || 0); });
+    await act(() => rpc('update_settings', { p_fees: f }), 'Fee table saved.');
+    S.fees = f;
   };
+}
+
+// ---------- Staff (system admin) ----------
+async function adStaff() {
+  $('#am').innerHTML = adHead('Staff and levels', 'The system admin adds staff and sets what each person can see and do.') +
+    `<div class="panel"><div class="table-wrap scroll tall"><table class="tbl"><thead><tr><th>Name</th><th>Level</th><th>Since</th></tr></thead><tbody id="stf"><tr><td colspan="3" class="muted">Loading…</td></tr></tbody></table></div></div>
+    <p class="hint">In this demo every visitor gets a temporary account. Real staff accounts are created by the admin and sign in with email and password.</p>`;
+  const { data, error } = await sb.from('profiles').select('id, role, full_name, created_at').neq('role', 'owner').order('created_at', { ascending: false }).limit(50);
+  if (error) { $('#stf').innerHTML = `<tr><td colspan="3">${esc(error.message)}</td></tr>`; return; }
+  $('#stf').innerHTML = data.map(p => `<tr><td><b>${esc(p.full_name || '—')}</b>${p.id === ME.id ? ' <span class="chip info"><i></i>You</span>' : ''}</td>
+    <td><select data-uid="${p.id}" ${p.id === ME.id ? 'disabled' : ''}>${Object.entries(ROLES).map(([id, r]) => `<option value="${id}" ${id === p.role ? 'selected' : ''}>${r.label}</option>`).join('')}</select></td>
+    <td>${fmtDate(p.created_at)}</td></tr>`).join('');
+  $$('[data-uid]').forEach(sel => sel.onchange = () => act(() => rpc('admin_set_role', { p_user: sel.dataset.uid, p_role: sel.value }), 'Level updated.'));
 }
