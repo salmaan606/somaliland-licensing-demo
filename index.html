@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Somaliland e-Business & Licensing (Concept Demo)</title>
+  <meta name="description" content="Concept demo of an online business registration and licensing service for Somaliland. Not an official government service.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0c0d0f">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="demo-bar">
+    <span><b>Demo</b> Concept prototype for discussion, not an official government service. All names, fees and data are fictional and stay in your browser.</span>
+    <button id="reset">Reset demo</button>
+  </div>
+
+  <header class="top">
+    <div class="wrap top-in">
+      <a href="#/" class="brand"><span class="logo">SL</span><span><b>Somaliland e-Business &amp; Licensing</b><small>Municipality × Ministry</small></span></a>
+      <nav class="nav">
+        <a href="#/apply" data-r="apply">Apply</a>
+        <a href="#/track" data-r="track">Track &amp; renew</a>
+        <a href="#/verify" data-r="verify">Check a licence</a>
+        <span class="sep"></span>
+        <a href="#/evaluator" data-r="evaluator" class="staff">Field app</a>
+        <a href="#/admin" data-r="admin" class="staff">Dashboard</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="view"></main>
+
+  <footer class="foot">
+    <div class="wrap foot-in">
+      <div><b>Somaliland e-Business &amp; Licensing</b> · concept demo of a joint Municipality and Ministry service.</div>
+      <div class="muted">Not an official service. Fees, names and records are examples.</div>
+    </div>
+  </footer>
+
+  <div id="toasts"></div>
+  <div id="modal" hidden></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/public.js"></script>
+  <script src="js/evaluator.js"></script>
+  <script src="js/admin.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
