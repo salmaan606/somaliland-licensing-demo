@@ -1,7 +1,7 @@
 {
   "name": "SL Licensing Field App (Demo)",
   "short_name": "Field App",
-  "description": "Evaluator and inspector app for the Somaliland e-Business & Licensing concept demo.",
+  "description": "Evaluator and supervisor app for the Somaliland e-Business & Licensing concept demo.",
   "start_url": "/field/",
   "scope": "/field/",
   "display": "standalone",

@@ -118,6 +118,7 @@ const SO = {
   'Is this business licensed?': 'Ganacsigan ma leeyahay ruqsad?',
   'Customers, banks, NGOs and suppliers can check any licence in seconds.': 'Macaamiisha, bangiyada, hay\'adaha iyo alaab-qeybiyayaashu waxay ku hubin karaan ruqsad kasta ilbiriqsiyo gudahood.',
   'Try': 'Isku day',
+  'Customers, banks, NGOs and suppliers can check any licence in seconds. Try': 'Macaamiisha, bangiyada, hay\'adaha iyo alaab-qeybiyayaashu waxay ku hubin karaan ruqsad kasta ilbiriqsiyo gudahood. Isku day',
   'or an expired one,': 'ama mid dhacay,',
   'Verify': 'Hubi',
   'For business owners': 'Milkiilayaasha ganacsiga',
@@ -416,6 +417,9 @@ const SO = {
   'Reminded ✓': 'La xusuusiyay ✓',
   'owners can pay straight from the SMS': 'milkiilayaashu waxay si toos ah uga bixin karaan SMS-ka',
   'Send SMS': 'Dir SMS',
+  'Send SMS to all': 'U dir SMS dhammaan',
+  'System administrator': 'Maamulaha nidaamka',
+  'In the live system reminders go out automatically 30 days, 7 days and 1 day before expiry.': 'Nidaamka dhabta ah xusuusinta si toos ah ayay u baxdaa 30 maalmood, 7 maalmood iyo 1 maalin ka hor dhicitaanka.',
   'Last payment': 'Lacag bixintii ugu dambaysay',
   'Grading by evaluator': 'Qiimaynta qiimeeye kasta',
   'Unusual patterns are easy to spot and check.': 'Qaababka aan caadiga ahayn way fudud tahay in la arko oo la hubiyo.',
@@ -460,6 +464,18 @@ const SO_RX = [
   [/^(\d+) a year$/, (m, n) => `${n} sannadkii`],
   [/^\/ year$/, () => '/ sannadkii'],
   [/^(\d+)\/16$/, (m, n) => `${n}/16`],
+  [/^Owner: (.+)$/, (m, n) => `Milkiilaha: ${n}`],
+  [/^· fee (\$[\d,]+)\/yr$/, (m, a) => `· khidmad ${a}/sannadkii`],
+  [/^Already evaluated by (.+) on (.+): grade ([A-D])\.$/, (m, w, d, g) => `Waxaa horay u qiimeeyay ${w} ${d}: darajo ${g}.`],
+  [/^Grade changes to review$/, () => 'Beddelka darajooyinka ee dib loo eegayo'],
+  [/^Assign applications$/, () => 'Qaybi codsiyada'],
+  [/^Checklist score$/, () => 'Dhibcaha liiska hubinta'],
+  [/^→ suggested grade$/, () => '→ darajada la soo jeediyay'],
+  [/^([\d.]+) days$/, (m, n) => `${n} maalmood`],
+  [/^(\d+) businesses on record across (\d+) districts\.$/, (m, a, b) => `${a} ganacsi oo diiwaangashan ${b} degmo.`],
+  [/^valid until (.+)$/, (m, d) => `ansax ilaa ${d}`],
+  [/^expired (.+)$/, (m, d) => `dhacay ${d}`],
+  [/^This licence expired on (.+)\.$/, (m, d) => `Ruqsaddan waxay dhacday ${d}.`],
   [/^Pay (\$[\d,]+)$/, (m, a) => `Bixi ${a}`],
   [/^Approve the (\$[\d,]+) payment on (.*) \((.+)\)\.$/, (m, a, p, w) => `Ku ansixi lacagta ${a} telefoonka ${p} (${w}).`],
   [/^· (\$[\d,.]+) via (.+)$/, (m, a, w) => `· ${a} iyadoo loo marayo ${t(w)}`],
@@ -504,12 +520,21 @@ function tf(key, vars = {}) {
 }
 
 const T_MISS = new Set();
+function look(k) {
+  if (SO[k] != null) return SO[k];
+  for (const [rx, f] of SO_RX) { const m = k.match(rx); if (m) { const o = f(...m); if (o != null) return o; } }
+  return null;
+}
 function t(s) {
   if (LANG !== 'so' || s == null) return s;
   const k = String(s).replace(/\s+/g, ' ').trim();
   if (!k || !/[A-Za-z]/.test(k)) return s;
-  let out = SO[k];
-  if (out == null) for (const [rx, f] of SO_RX) { const m = k.match(rx); if (m) { out = f(...m); if (out != null) break; } }
+  let out = look(k);
+  // "Food & restaurant · 26 June": translate each part on its own.
+  if (out == null && k.includes(' · ')) {
+    const parts = k.split(' · ').map(p => p.trim() ? (look(p.trim()) ?? p) : p);
+    if (parts.join(' · ') !== k) out = parts.join(' · ');
+  }
   if (out == null) { T_MISS.add(k); return s; }
   const lead = String(s).match(/^\s*/)[0], trail = String(s).match(/\s*$/)[0];
   return lead + out + trail;

@@ -225,7 +225,7 @@ function adBusinesses(d) {
       <div class="table-wrap scroll tall"><table class="tbl">${appHead}<tbody id="bt"></tbody></table></div></div>`;
   const draw = () => { const q = norm($('#bq').value); $('#bt').innerHTML = S.biz.filter(b => !q || norm(b.name + b.district + (b.licenceNo || '')).includes(q)).map(appRow).join(''); };
   $('#bq').oninput = draw; draw();
-  chart($('#cg'), { type: 'bar', data: { labels: GRADES.map(g => 'Grade ' + g), datasets: [{ data: GRADES.map(g => sum(d.last12.filter(p => p.b.grade === g), p => p.amount)), backgroundColor: C.shades, borderRadius: 4, maxBarThickness: 48 }] }, options: chartBase() });
+  chart($('#cg'), { type: 'bar', data: { labels: GRADES.map(g => t('Grade ' + g)), datasets: [{ data: GRADES.map(g => sum(d.last12.filter(p => p.b.grade === g), p => p.amount)), backgroundColor: C.shades, borderRadius: 4, maxBarThickness: 48 }] }, options: chartBase() });
   chart($('#cd'), { type: 'bar', data: { labels: DISTRICTS, datasets: [{ data: DISTRICTS.map(x => sum(d.last12.filter(p => p.b.district === x), p => p.amount)), backgroundColor: C.gold, borderRadius: 4, maxBarThickness: 18 }] },
     options: { ...chartBase(), indexAxis: 'y', scales: { x: { ticks: { callback: v => '$' + v.toLocaleString() }, grid: { color: C.grid }, border: { display: false } }, y: { grid: { display: false }, border: { display: false } } } } });
 }
