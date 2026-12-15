@@ -26,7 +26,7 @@ function chip(st) { const [t, k] = STATUS[st] || [st, 'info']; return `<span cla
 function gradeTag(g) { return g ? `<span class="grade g-${g}">${g}</span>` : '<span class="muted">—</span>'; }
 
 // Tiny inline sparkline from a series of numbers.
-function spark(data, color = 'var(--gold)') {
+function spark(data, color = 'var(--accent)') {
   const w = 120, h = 34, max = Math.max(...data, 1), min = Math.min(...data, 0);
   const pts = data.map((v, i) => `${(i / (data.length - 1)) * w},${h - 3 - ((v - min) / (max - min || 1)) * (h - 6)}`).join(' ');
   return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
@@ -120,6 +120,14 @@ window.addEventListener('hashchange', route);
 document.addEventListener('DOMContentLoaded', () => {
   load();
   route();
+  $('#theme').onclick = () => {
+    const t = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+    document.documentElement.dataset.theme = t;
+    try { localStorage.setItem('sl-theme', t); } catch (e) {}
+    $('meta[name="theme-color"]').content = t === 'light' ? '#ffffff' : '#0b0e0c';
+    const y = window.scrollY; route(); window.scrollTo(0, y);
+  };
+  if (document.documentElement.dataset.theme === 'light') $('meta[name="theme-color"]').content = '#ffffff';
   $('#reset').onclick = () => {
     if (confirm('Reset all demo data to the starting point?')) { resetDemo(); route(); toast('Demo data reset.'); }
   };

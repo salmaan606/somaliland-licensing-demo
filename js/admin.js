@@ -4,7 +4,13 @@ const ADMIN_TABS = [
   ['overview', 'Overview'], ['applications', 'Applications'], ['renewals', 'Renewals'], ['payments', 'Payments'],
   ['inspections', 'Inspections'], ['businesses', 'Businesses'], ['settings', 'Settings'],
 ];
-const C = { gold: '#f0c75e', green: '#57d39b', grid: '#24272c', text: '#8d9199', ink: '#eceae4', dim: '#3a3e45' };
+// Chart colours come from the active theme's CSS variables, read at render time.
+const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const C = {
+  get gold() { return cssVar('--accent'); }, get green() { return cssVar('--green'); }, get grid() { return cssVar('--chart-grid'); },
+  get text() { return cssVar('--muted'); }, get ink() { return cssVar('--text'); }, get dim() { return cssVar('--chart-dim'); },
+  get soft() { return cssVar('--accent-soft'); }, get shades() { return [cssVar('--accent'), cssVar('--accent-2'), cssVar('--accent-3'), cssVar('--accent-4')]; },
+};
 
 function renderAdmin(arg) {
   clearCharts();
@@ -159,7 +165,7 @@ function adPayments(d) {
         return `<tr><td class="mono">${p.receipt}</td><td>${esc(p.b.name)}</td><td>${p.method}</td><td>${fmtDate(p.at)}</td>
           <td class="r mono"><b>${money(p.amount)}</b></td><td class="r mono">${money(m)}</td><td class="r mono">${money(p.amount - m)}</td></tr>`; }).join('')}
     </tbody></table></div></div>`;
-  chart($('#cm'), { type: 'line', data: { labels: monthLabels(d), datasets: [{ data: d.monthly, borderColor: C.gold, backgroundColor: 'rgba(240,199,94,.12)', fill: true, tension: .35, pointRadius: 0, borderWidth: 2 }] }, options: chartBase() });
+  chart($('#cm'), { type: 'line', data: { labels: monthLabels(d), datasets: [{ data: d.monthly, borderColor: C.gold, backgroundColor: C.soft, fill: true, tension: .35, pointRadius: 0, borderWidth: 2 }] }, options: chartBase() });
   splitChart(d, true);
 }
 
@@ -194,7 +200,7 @@ function adBusinesses(d) {
       <div class="table-wrap scroll tall"><table class="tbl">${appHead}<tbody id="bt"></tbody></table></div></div>`;
   const draw = () => { const q = norm($('#bq').value); $('#bt').innerHTML = S.biz.filter(b => !q || norm(b.name + b.district + (b.licenceNo || '')).includes(q)).map(appRow).join(''); };
   $('#bq').oninput = draw; draw();
-  chart($('#cg'), { type: 'bar', data: { labels: GRADES.map(g => 'Grade ' + g), datasets: [{ data: GRADES.map(g => sum(d.last12.filter(p => p.b.grade === g), p => p.amount)), backgroundColor: [C.gold, '#c9a548', '#8f7a3e', '#5c5236'], borderRadius: 4, maxBarThickness: 48 }] }, options: chartBase() });
+  chart($('#cg'), { type: 'bar', data: { labels: GRADES.map(g => 'Grade ' + g), datasets: [{ data: GRADES.map(g => sum(d.last12.filter(p => p.b.grade === g), p => p.amount)), backgroundColor: C.shades, borderRadius: 4, maxBarThickness: 48 }] }, options: chartBase() });
   chart($('#cd'), { type: 'bar', data: { labels: DISTRICTS, datasets: [{ data: DISTRICTS.map(x => sum(d.last12.filter(p => p.b.district === x), p => p.amount)), backgroundColor: C.gold, borderRadius: 4, maxBarThickness: 18 }] },
     options: { ...chartBase(), indexAxis: 'y', scales: { x: { ticks: { callback: v => '$' + v.toLocaleString() }, grid: { color: C.grid }, border: { display: false } }, y: { grid: { display: false }, border: { display: false } } } } });
 }
