@@ -105,7 +105,7 @@ function evHome() {
 function evReview(pb, todo, pending) {
   pb.innerHTML = `<div class="ps-sub">Grade changes to review (${pending.length})</div>
     ${pending.map(b => `<div class="ps-card"><b>${esc(b.name)}</b>
-      <small>${esc(b.evaluator)} graded <b>${b.grade}</b>; checklist suggested <b>${b.suggested}</b> (${b.score}/16)</small>
+      <small>${tf('graded-suggested', { who: esc(b.evaluator), grade: b.grade, suggested: b.suggested, score: b.score })}</small>
       <small class="self">Reason: ${esc(b.overrideReason)}</small>
       <div class="row2"><button class="btn sm primary" data-acc="${b.id}">Accept ${b.grade}</button><button class="btn sm" data-rej="${b.id}">Use ${b.suggested}</button></div></div>`).join('')
       || '<div class="ps-empty">No grade changes waiting.</div>'}

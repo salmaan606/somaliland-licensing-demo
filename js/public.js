@@ -159,7 +159,7 @@ function renderApply(arg, params) {
           <label>District<select name="district">${DISTRICTS.map(x => `<option>${x}</option>`).join('')}</select></label>
         </div>
         <label>Address or landmark<input name="address" required placeholder="e.g. Near the main market"></label>
-        ${d ? `<div class="note">Your fee estimate is attached: likely grade <b>${d.grade}</b>, about <b>${money(S.fees[d.sector][d.grade])}</b> a year. The evaluator confirms it on the visit.</div>` : ''}
+        ${d ? `<div class="note">${tf('estimate-note', { grade: d.grade, fee: money(S.fees[d.sector][d.grade]) })}</div>` : ''}
         ${held ? '' : `<div class="note">Want to secure the name first? <a href="#/name">Reserve it for 30 days</a> before you apply.</div>`}
         <button class="btn primary lg block">Submit application</button>
       </form>
@@ -236,11 +236,11 @@ function showTrack(q) {
   ];
   let action = '';
   if (st === 'submitted') action = `<div class="panel note-card">Waiting for an evaluator to visit. <a href="#" data-switch="evaluator" data-to="/field/#/evaluator/${b.id}">Demo: open it in the Field App as the evaluator →</a></div>`;
-  else if (b.overrideStatus === 'pending') action = `<div class="panel note-card">Graded <b>${b.grade}</b>. The evaluator changed the suggested grade, so a field supervisor is checking it before you pay.
+  else if (b.overrideStatus === 'pending') action = `<div class="panel note-card">${tf('override-pending', { grade: b.grade })}
       <a href="#" data-switch="field_supervisor" data-to="/field/#/evaluator">Demo: review it as the supervisor →</a></div>`;
   else if (st === 'evaluated') action = payPanel(b, false);
   else if (st === 'expired' || st === 'expiring') action = payPanel(b, true) + `<div class="btns center"><a class="btn" href="#/licence/${b.id}">View current licence</a></div>`;
-  else action = `<div class="panel note-card ok">Licence valid until <b>${fmtDate(b.expiresAt)}</b>. You'll get an SMS reminder 30 days before it expires.
+  else action = `<div class="panel note-card ok">${tf('valid-until-sms', { date: fmtDate(b.expiresAt) })}
       <div class="btns"><a class="btn primary" href="#/licence/${b.id}">View licence</a></div></div>`;
 
   box.innerHTML = `<div class="panel">
@@ -289,7 +289,7 @@ function startPayment(b) {
       <p class="muted">Receipt <b class="mono">${p.receipt}</b> · ${money(p.amount)} via ${method}</p>
       <p class="muted small">Paid straight into the government account and split automatically: ${p.split}% municipality, ${100 - p.split}% ministry.</p>
       <a class="btn primary block" href="#/licence/${b.id}">View licence</a>`);
-    sms(phone || 'owner', `Payment of ${money(p.amount)} received. Receipt ${p.receipt}. Licence ${b.licenceNo} valid until ${fmtDate(b.expiresAt)}.`);
+    sms(phone || 'owner', tf('paid-sms', { amount: money(p.amount), receipt: p.receipt, no: b.licenceNo, date: fmtDate(b.expiresAt) }));
   }, 1400);
 }
 

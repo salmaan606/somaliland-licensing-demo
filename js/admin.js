@@ -81,7 +81,7 @@ function chartBase(money_ = true) {
   return { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
     scales: { y: { ticks: { callback: v => money_ ? '$' + v.toLocaleString() : v }, grid: { color: C.grid }, border: { display: false } }, x: { grid: { display: false }, border: { display: false } } } };
 }
-function monthLabels(d) { return d.months.map(m => m.toLocaleDateString('en-GB', { month: 'short' })); }
+function monthLabels(d) { return d.months.map(m => fmtMonth(m)); }
 
 // ---------- Overview ----------
 function adOverview(d) {
@@ -160,7 +160,7 @@ function adRenewals(d) {
     <p class="hint">In the live system reminders go out automatically 30 days, 7 days and 1 day before expiry.</p>`;
   const remind = b => {
     b.reminders.push(Date.now());
-    return `Your licence ${b.licenceNo} ${licStatus(b) === 'expired' ? 'has expired' : 'expires on ' + fmtDate(b.expiresAt)}. Renew for ${money(feeFor(b))} with Zaad or eDahab, ref ${b.id}.`;
+    return tf('licence-status', { no: b.licenceNo, state: licStatus(b) === 'expired' ? tf('has-expired') : tf('expires-on', { date: fmtDate(b.expiresAt) }), fee: money(feeFor(b)), id: b.id });
   };
   $$('[data-rem]').forEach(btn => btn.onclick = async () => {
     const b = findBiz(btn.dataset.rem);
@@ -181,7 +181,7 @@ function adPayments(d) {
       <div class="panel"><div class="card-h"><h3>Collected per month</h3><span class="mono gold">${money(d.collected)}</span></div><div class="chart-box"><canvas id="cm"></canvas></div></div>
       <div class="panel"><div class="card-h"><h3>Revenue split</h3></div><div class="chart-box sm"><canvas id="cs"></canvas></div>
         ${can('muni_director', 'ministry_director', 'admin') ? `<label class="split">Municipality share <b id="spv">${S.split}%</b><input type="range" min="0" max="100" step="5" id="sp" value="${S.split}"></label>`
-          : `<p class="muted small">Agreed split: <b>${S.split}% municipality, ${100 - S.split}% ministry</b>. Only the directors can change it.</p>`}
+          : `<p class="muted small">Agreed split: ${tf('split-line', { m: S.split, n: 100 - S.split })}. Only the directors can change it.</p>`}
         <div class="split-legend" id="sl"></div><p class="hint">The agreed share applies to every new payment automatically.</p></div>
     </div>
     <div class="panel"><div class="card-h"><h3>Recent payments</h3></div><div class="table-wrap scroll tall"><table class="tbl">

@@ -7,7 +7,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = n => '$' + Math.round(n).toLocaleString('en-US');
-const fmtDate = ts => new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const fmtDate = ts => { const d = new Date(ts); return `${d.getDate()} ${fmtMonth(d)} ${d.getFullYear()}`; };
 const sum = (arr, f) => arr.reduce((a, x) => a + f(x), 0);
 
 function view(html) { $('#view').innerHTML = html; }
