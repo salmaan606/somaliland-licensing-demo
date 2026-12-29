@@ -133,6 +133,7 @@ function payName(r) {
       <p class="muted">Receipt <b class="mono">${p.receipt}</b> · ${money(+p.amount)} via ${method}</p>
       <p class="muted small">"${esc(p.name)}" is held until ${until}.</p>
       <a class="btn primary block" href="#/apply?res=${p.id}" onclick="closeModal()">Apply for a licence with this name →</a>
+      <a class="btn block" href="#/receipt/${p.receipt}" onclick="closeModal()">Receipt</a>
       <button class="btn block" onclick="closeModal(); route()">Close</button>`);
     sms(phone || 'owner', `"${p.name}" is reserved until ${until}. Ref ${p.id}, receipt ${p.receipt}.`);
   }, 1400);
@@ -144,7 +145,7 @@ function adNames(d) {
   const by = s => all.filter(r => nameStatus(r) === s);
   const fees = sum(all.filter(r => r.amount), r => r.amount);
   $('#am').innerHTML = adHead('Names', 'Business names reserved before a licence application. A paid name is held for 30 days.',
-    isDeskRole() ? `<a class="btn primary" href="#/name">+ Reserve for a walk-in</a>` : '') + `
+    `<div class="btns"><button class="btn" id="nexp">Export CSV</button>${isDeskRole() ? `<a class="btn primary" href="#/name">+ Reserve for a walk-in</a>` : ''}</div>`) + `
     <div class="kpi-row four">
       <div class="panel kpi"><small>Reserved now</small><b>${by('reserved').length}</b><span class="muted small">held for 30 days</span></div>
       <div class="panel kpi"><small>Awaiting payment</small><b class="gold">${by('unpaid').length}</b><span class="muted small">not held until paid</span></div>
@@ -159,5 +160,6 @@ function adNames(d) {
       <td class="r">${r.businessId ? `<a class="btn sm" href="#/track/${r.businessId}">${r.businessId}</a>` : isDeskRole() && nameStatus(r) === 'unpaid' ? `<a class="btn sm" href="#/name/${r.id}">Take payment</a>` : ''}</td></tr>`).join('')
     || '<tr><td colspan="7" class="muted">Nothing here.</td></tr>';
   $('#nb').innerHTML = rows('');
+  $('#nexp').onclick = exportNames;
   $('#nq').oninput = e => { $('#nb').innerHTML = rows(e.target.value); };
 }

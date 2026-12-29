@@ -297,7 +297,8 @@ function startPayment(b) {
     modal(`<div class="done-ic">✓</div><h3>Payment confirmed</h3>
       <p class="muted">Receipt <b class="mono">${p.receipt}</b> · ${money(p.amount)} via ${method}</p>
       <p class="muted small">Paid straight into the government account and split automatically: ${p.split}% municipality, ${100 - p.split}% ministry.</p>
-      <a class="btn primary block" href="#/licence/${b.id}">View licence</a>`);
+      <a class="btn primary block" href="#/licence/${b.id}">View licence</a>
+      <a class="btn block" href="#/receipt/${p.receipt}" onclick="closeModal()">Receipt</a>`);
     sms(phone || 'owner', tf('paid-sms', { amount: money(p.amount), receipt: p.receipt, no: b.licenceNo, date: fmtDate(b.expiresAt) }));
   }, 1400);
 }
@@ -323,7 +324,8 @@ async function renderLicence(arg) {
       <p class="muted small">Display this licence at your premises. Anyone can scan the QR code to check it is genuine and current.</p>
       <div class="btns">
         ${['expired', 'expiring'].includes(st) ? `<a class="btn primary" href="#/track/${b.id}">Renew now</a>` : ''}
-        <button class="btn" onclick="window.print()">Print</button>
+        <a class="btn" href="#/certificate/${b.id}">Print certificate</a>
+        ${p ? `<a class="btn" href="#/receipt/${p.receipt}">Receipt</a>` : ''}
         <a class="btn" href="#/verify?q=${b.licenceNo}">Verification page</a>
       </div>
     </div></section>`);

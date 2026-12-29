@@ -177,7 +177,8 @@ function adRenewals(d) {
 
 // ---------- Payments ----------
 function adPayments(d) {
-  $('#am').innerHTML = adHead('Payments', 'Every payment goes straight to the government account, with a receipt and an automatic split.') + `
+  $('#am').innerHTML = adHead('Payments', 'Every payment goes straight to the government account, with a receipt and an automatic split.',
+    `<button class="btn" id="pexp">Export CSV</button>`) + `
     <div class="grid-2-1">
       <div class="panel"><div class="card-h"><h3>Collected per month</h3><span class="mono gold">${money(d.collected)}</span></div><div class="chart-box"><canvas id="cm"></canvas></div></div>
       <div class="panel"><div class="card-h"><h3>Revenue split</h3></div><div class="chart-box sm"><canvas id="cs"></canvas></div>
@@ -188,10 +189,13 @@ function adPayments(d) {
     <div class="panel"><div class="card-h"><h3>Recent payments</h3></div><div class="table-wrap scroll tall"><table class="tbl">
       <thead><tr><th>Receipt</th><th>Business</th><th>Method</th><th>Date</th><th class="r">Amount</th><th class="r">Municipality</th><th class="r">Ministry</th></tr></thead><tbody>
       ${d.pays.slice(0, 40).map(p => { const m = p.amount * (p.split ?? S.split) / 100;
-        return `<tr><td class="mono">${p.receipt}</td><td>${esc(p.b.name)}${p.kind === 'name' ? '<small>Name reservation</small>' : ''}</td><td>${p.method}</td><td>${fmtDate(p.at)}</td>
+        return `<tr><td class="mono"><a href="#/receipt/${p.receipt}">${p.receipt}</a></td><td>${esc(p.b.name)}${p.kind === 'name' ? '<small>Name reservation</small>' : ''}</td><td>${p.method}</td><td>${fmtDate(p.at)}</td>
           <td class="r mono"><b>${money(p.amount)}</b></td><td class="r mono">${money(m)}</td><td class="r mono">${money(p.amount - m)}</td></tr>`; }).join('')}
     </tbody></table></div></div>`;
   if (isDesk() || can('ministry_director', 'admin')) $('#am').insertAdjacentHTML('beforeend', cashUp(d));
+  $('#am').insertAdjacentHTML('beforeend', statementPanel(d));
+  wireStatement(d);
+  $('#pexp').onclick = () => exportPayments(d);
   chart($('#cm'), { type: 'line', data: { labels: monthLabels(d), datasets: [{ data: d.monthly, borderColor: C.gold, backgroundColor: C.soft, fill: true, tension: .35, pointRadius: 0, borderWidth: 2 }] }, options: chartBase() });
   splitChart(d, true);
 }
@@ -218,7 +222,8 @@ function adGrading(d) {
 
 // ---------- Businesses ----------
 function adBusinesses(d) {
-  $('#am').innerHTML = adHead('Business register', `${S.biz.length} businesses on record across ${DISTRICTS.length} districts.`) + `
+  $('#am').innerHTML = adHead('Business register', `${S.biz.length} businesses on record across ${DISTRICTS.length} districts.`,
+    `<button class="btn" id="bexp">Export CSV</button>`) + `
     <div class="grid-2">
       <div class="panel"><h3>Revenue by grade</h3><div class="chart-box"><canvas id="cg"></canvas></div></div>
       <div class="panel"><h3>Revenue by district</h3><div class="chart-box"><canvas id="cd"></canvas></div></div>
@@ -227,6 +232,7 @@ function adBusinesses(d) {
       <div class="table-wrap scroll tall"><table class="tbl">${appHead}<tbody id="bt"></tbody></table></div></div>`;
   const draw = () => { const q = norm($('#bq').value); $('#bt').innerHTML = S.biz.filter(b => !q || norm(b.name + b.district + (b.licenceNo || '')).includes(q)).map(appRow).join(''); wireSuspend(); };
   $('#bq').oninput = draw; draw();
+  $('#bexp').onclick = exportRegister;
   chart($('#cg'), { type: 'bar', data: { labels: GRADES.map(g => t('Grade ' + g)), datasets: [{ data: GRADES.map(g => sum(d.last12.filter(p => p.b.grade === g), p => p.amount)), backgroundColor: C.shades, borderRadius: 4, maxBarThickness: 48 }] }, options: chartBase() });
   chart($('#cd'), { type: 'bar', data: { labels: DISTRICTS, datasets: [{ data: DISTRICTS.map(x => sum(d.last12.filter(p => p.b.district === x), p => p.amount)), backgroundColor: C.gold, borderRadius: 4, maxBarThickness: 18 }] },
     options: { ...chartBase(), indexAxis: 'y', scales: { x: { ticks: { callback: v => '$' + v.toLocaleString() }, grid: { color: C.grid }, border: { display: false } }, y: { grid: { display: false }, border: { display: false } } } } });

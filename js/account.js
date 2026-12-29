@@ -94,7 +94,7 @@ function accountHome() {
         ${names.length ? `<div class="table-wrap"><table class="tbl"><tbody>${names.map(n => `<tr><td><b>${esc(n.name)}</b><small class="mono">${n.id}</small></td><td>${nameChip(n)}</td>
           <td class="r"><a class="btn sm" href="#/name/${n.id}">Open</a></td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">No reserved names.</p>'}</div>
       <div class="panel"><div class="card-h"><h3>Receipts</h3></div>
-        ${receipts.length ? `<div class="table-wrap"><table class="tbl"><tbody>${receipts.map(p => `<tr><td class="mono">${p.receipt}</td><td>${esc(p.what)}<small>${fmtDate(p.at)} · ${esc(p.method || '')}</small></td>
+        ${receipts.length ? `<div class="table-wrap"><table class="tbl"><tbody>${receipts.map(p => `<tr><td class="mono"><a href="#/receipt/${p.receipt}">${p.receipt}</a></td><td>${esc(p.what)}<small>${fmtDate(p.at)} · ${esc(p.method || '')}</small></td>
           <td class="r mono"><b>${money(p.amount)}</b></td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">No payments yet.</p>'}</div>
     </div></section>`);
   $('#signout').onclick = async () => {

@@ -479,6 +479,20 @@ const SO = {
   'Staff use their own app.': 'Shaqaaluhu waxay isticmaalaan app-kooda.',
   'Demo: view as a business owner →': 'Tijaabo: u eeg sida milkiilaha ganacsiga →',
 
+  // Phase 3: documents and reports
+  'Print certificate': 'Daabac shahaadada',
+  'Print or save as PDF': 'Daabac ama u kaydi PDF',
+  '‹ Back': '‹ Dib u noqo',
+  'Export CSV': 'U dhoofi CSV',
+  'Monthly revenue statement': 'Warbixinta dakhliga bille ah',
+  'What each office is owed, month by month, from every receipt. The split is the one in force when each payment was made.': 'Waxa xafiis kasta leeyahay, bil bil, laga soo xigtay rasiid kasta. Qaybintu waa tii jirtay markii lacag kasta la bixiyay.',
+  'Month': 'Bisha',
+  'Licence fees': 'Khidmadaha ruqsadda',
+  'Name fees': 'Khidmadaha magaca',
+  'Total': 'Wadarta',
+  '12 months': '12 bilood',
+  'Receipt not found.': 'Rasiidka lama helin.',
+
   // Management
   'Management · Somaliland e-Business & Licensing (Demo)': 'Maamul · Ganacsiga iyo Ruqsadaha Somaliland (Tijaabo)',
   'e-Licensing': 'Ruqsad-e',
