@@ -19,7 +19,7 @@ async function renderCertificate(arg) {
           <div class="cert-issuers so">Dawladda Hoose ee Hargeysa × Wasaaradda Ganacsiga</div></div>
         <div class="cert-qr" data-qr="${b.licenceNo}"></div>
       </header>
-      <h1 class="cert-title">Business Licence<span>Ruqsadda Ganacsiga</span></h1>
+      <h1 class="cert-title">Business Licence<span>Liisanka Ganacsiga</span></h1>
       <div class="cert-no">${b.licenceNo}</div>
       <div class="cert-name">${esc(b.name)}</div>
       <dl class="cert-grid">
@@ -30,7 +30,7 @@ async function renderCertificate(arg) {
         <div class="wide"><dt>Address · Cinwaanka</dt><dd>${esc(b.address || '—')}</dd></div>
         <div><dt>Valid from · Laga bilaabo</dt><dd>${fmtDate(b.issuedAt)}</dd></div>
         <div><dt>Valid until · Ilaa</dt><dd>${fmtDate(b.expiresAt)}</dd></div>
-        ${p ? `<div><dt>Fee paid · Khidmadda</dt><dd>${money(p.amount)}</dd></div>
+        ${p ? `<div><dt>Fee paid · Khidmadda la bixiyey</dt><dd>${money(p.amount)}</dd></div>
         <div><dt>Receipt · Rasiidka</dt><dd class="mono">${p.receipt}</dd></div>` : ''}
       </dl>
       ${st === 'suspended' || st === 'revoked' ? `<div class="cert-alert">This licence is ${st}. ${esc(b.suspendedReason || '')}</div>` : ''}
@@ -66,9 +66,9 @@ async function renderReceipt(arg) {
         <tr><th>Date · Taariikhda</th><td>${fmtDate(new Date(r.paid_at).getTime())} ${new Date(r.paid_at).toTimeString().slice(0, 5)}</td></tr>
         <tr><th>For · Loogu talagalay</th><td>${r.for === 'licence' ? 'Business licence fee' : 'Business name reservation'}</td></tr>
         <tr><th>Business · Ganacsiga</th><td><b>${esc(r.name)}</b></td></tr>
-        <tr><th>Reference · Tixraac</th><td class="mono">${esc(r.ref)}</td></tr>
-        <tr><th>Paid by · Habka</th><td>${esc(r.method)}</td></tr>
-        <tr class="rc-total"><th>Amount · Qadarka</th><td>${money(amt)}</td></tr>
+        <tr><th>Reference · Lambarka tixraaca</th><td class="mono">${esc(r.ref)}</td></tr>
+        <tr><th>Paid by · Sida loo bixiyey</th><td>${esc(r.method)}</td></tr>
+        <tr class="rc-total"><th>Amount · Lacagta</th><td>${money(amt)}</td></tr>
         <tr><th>Municipality share</th><td>${money(amt * split / 100)} (${split}%)</td></tr>
         <tr><th>Ministry share</th><td>${money(amt - amt * split / 100)} (${100 - split}%)</td></tr>
       </tbody></table>
