@@ -1,17 +1,17 @@
 // Somaliland e-Business & Licensing demo: staff dashboard for the Municipality and the Ministry.
 
 const ADMIN_TABS = [
-  ['overview', 'Overview'], ['applications', 'Applications'], ['names', 'Names'], ['renewals', 'Renewals'], ['payments', 'Payments'],
+  ['overview', 'Overview'], ['performance', 'Performance'], ['applications', 'Applications'], ['names', 'Names'], ['renewals', 'Renewals'], ['payments', 'Payments'],
   ['grading', 'Grading'], ['businesses', 'Businesses'], ['audit', 'Audit log'], ['settings', 'Settings'], ['staff', 'Staff'],
 ];
 // What each level sees in Management.
 const TABS_FOR = {
   muni_clerk: ['applications', 'names', 'payments', 'businesses'],
-  muni_officer: ['overview', 'applications', 'names', 'renewals', 'payments', 'grading', 'businesses'],
-  muni_director: ['overview', 'applications', 'names', 'renewals', 'payments', 'grading', 'businesses', 'audit', 'settings'],
-  ministry_officer: ['overview', 'names', 'payments', 'businesses'],
-  ministry_director: ['overview', 'names', 'payments', 'businesses', 'audit', 'settings'],
-  admin: ['overview', 'applications', 'names', 'renewals', 'payments', 'grading', 'businesses', 'audit', 'settings', 'staff'],
+  muni_officer: ['overview', 'performance', 'applications', 'names', 'renewals', 'payments', 'grading', 'businesses'],
+  muni_director: ['overview', 'performance', 'applications', 'names', 'renewals', 'payments', 'grading', 'businesses', 'audit', 'settings'],
+  ministry_officer: ['overview', 'performance', 'names', 'payments', 'businesses'],
+  ministry_director: ['overview', 'performance', 'names', 'payments', 'businesses', 'audit', 'settings'],
+  admin: ['overview', 'performance', 'applications', 'names', 'renewals', 'payments', 'grading', 'businesses', 'audit', 'settings', 'staff'],
 };
 const isDesk = () => can('muni_clerk', 'muni_officer', 'muni_director');
 const canRemind = () => can('muni_officer', 'muni_director', 'admin');
@@ -38,7 +38,7 @@ function renderAdmin(arg) {
     </aside>
     <div class="app-main" id="am"></div>
   </section>`);
-  ({ overview: adOverview, applications: adApplications, names: adNames, renewals: adRenewals, payments: adPayments,
+  ({ overview: adOverview, performance: adPerformance, applications: adApplications, names: adNames, renewals: adRenewals, payments: adPayments,
      grading: adGrading, businesses: adBusinesses, audit: adAudit, settings: adSettings, staff: adStaff })[tab](d);
   wireSuspend();
 }
@@ -55,7 +55,7 @@ function adminData() {
   return {
     now, pays, last12, lic, expired, expiring, months,
     collected: sum(last12, p => p.amount),
-    active: lic.filter(b => !['expired', 'suspended', 'revoked'].includes(licStatus(b))),
+    active: lic.filter(b => !['expired', 'suspended', 'revoked', 'closed'].includes(licStatus(b))),
     pendingEval: S.biz.filter(b => b.status === 'submitted').length,
     pendingPay: S.biz.filter(b => b.status === 'evaluated').length,
     chase: [...expired, ...expiring].sort((a, b) => a.expiresAt - b.expiresAt),
@@ -72,7 +72,7 @@ const newAppBtnHtml = () => isDesk() ? `<a class="btn primary" href="#/apply">+ 
 
 function appRow(b) {
   return `<tr><td class="mono">${b.licenceNo || b.id}</td><td><b>${esc(b.name)}</b></td><td>${sectorName(b.sector)}</td>
-    <td>${esc(b.district)}</td><td>${gradeTag(b.grade)}</td><td>${chip(licStatus(b))}</td>
+    <td>${esc(b.district)}</td><td>${gradeTag(b.grade)}</td><td>${chip(licStatus(b))}${isOverdue(b) ? ' <span class="chip bad"><i></i>Overdue</span>' : ''}</td>
     <td class="r">${canSuspend() && b.licenceNo ? (b.suspendedStatus ? `<button class="btn sm" data-reinstate="${b.id}">Reinstate</button> ` : `<button class="btn sm" data-suspend="${b.id}">Suspend</button> `) : ''}${b.status === 'submitted' ? `<button class="btn sm" data-switch="evaluator" data-to="/field/#/evaluator/${b.id}" title="Demo: opens the Field App as the evaluator">Evaluate</button>` : b.licenceNo ? `<a class="btn sm" href="#/licence/${b.id}">Open</a>` : `<a class="btn sm" href="#/track/${b.id}">Open</a>`}${b.status === 'submitted' && canDecide() ? ` <button class="btn sm" data-sendback="${b.id}">Send back</button>` : ''}${['submitted', 'returned', 'evaluated'].includes(b.status) && canDecide() ? ` <button class="btn sm" data-refuse="${b.id}">Refuse</button>` : ''} <button class="btn sm" data-docs="${b.id}" title="Documents">Files</button></td></tr>`;
 }
 const appHead = `<thead><tr><th>ID</th><th>Business</th><th>Type</th><th>District</th><th>Grade</th><th>Status</th><th></th></tr></thead>`;

@@ -583,3 +583,9 @@ body[data-page="admin"] .foot { display: none; }
 .note-card.warn { border-color: var(--warn, #c77700); }
 #fixf { margin-top: 12px; }
 #askf textarea { width: 100%; font: inherit; padding: 10px; border-radius: 10px; border: 1px solid var(--line2); background: var(--panel2); color: var(--text); }
+
+/* Performance */
+.mini-stats { display: grid; grid-template-columns: 1fr auto; gap: 10px 16px; margin: 6px 0 0; }
+.mini-stats dt { color: var(--muted); } .mini-stats dd { margin: 0; font: 700 18px var(--mono); text-align: right; }
+.bad-text { color: var(--bad, #c0392b); font-weight: 700; }
+.kpi .small { display: block; margin-top: 4px; }
