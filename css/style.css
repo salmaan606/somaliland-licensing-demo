@@ -555,3 +555,8 @@ body[data-page="admin"] .foot { display: none; }
   body.print-stmt .app-main > *:not(#stmt) { display: none !important; }
   body.print-stmt #stmt { border: 0; box-shadow: none; }
 }
+
+/* Phone fixes (phase 5 recheck): long words never push the page wider than the screen */
+.form-layout > *, .grid-2 > *, .grid-2-1 > * { min-width: 0; }
+.panel { overflow-wrap: anywhere; }
+@media (max-width: 720px) { .grid-2, .grid-2-1 { grid-template-columns: minmax(0, 1fr); } .form-layout { grid-template-columns: minmax(0, 1fr); } }
