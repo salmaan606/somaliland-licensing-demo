@@ -154,7 +154,7 @@ function evDetail(id) {
   ps.innerHTML = evHeader('Evaluate business', '#/evaluator') + `<div class="ps-body">
     <div class="ps-card"><b>${esc(b.name)}</b><small>${sectorName(b.sector)} · ${esc(b.district)}</small>
       <small>${esc(b.address)}</small><small>Owner: ${esc(b.owner)} · ${esc(b.phone)}</small>
-      </div>
+      <div id="evdocs"></div></div>
     ${CHECKLIST.map(c => `<div class="q"><div class="q-t">${c.q}</div>
       <div class="seg" data-q="${c.id}">${c.opts.map((o, i) => `<button type="button" data-v="${i + 1}">${o}</button>`).join('')}</div></div>`).join('')}
     <div class="q"><div class="q-t">Photos of the premises</div>
@@ -194,8 +194,10 @@ function evDetail(id) {
     gps = { lat: +p.coords.latitude.toFixed(5), lng: +p.coords.longitude.toFixed(5), acc: Math.round(p.coords.accuracy) };
     $('#gps').textContent = `GPS recorded · ${gps.lat}, ${gps.lng} (±${gps.acc} m)`;
   }, fallback, { timeout: 6000 }); else fallback();
+  const photos = [];
+  if (navigator.onLine) docsPanel($('#evdocs'), b.id, { quiet: true });
   $('#ph').onchange = e => {
-    [...e.target.files].forEach(f => { const img = document.createElement('img'); img.src = URL.createObjectURL(f); $('#phs').appendChild(img); });
+    [...e.target.files].forEach(f => { photos.push(f); const img = document.createElement('img'); img.src = URL.createObjectURL(f); $('#phs').appendChild(img); });
   };
 
   $('#sub').onclick = async () => {
@@ -205,6 +207,7 @@ function evDetail(id) {
       p_gps: gps, p_photos: $$('#phs img').length };
     let r;
     try { r = await act(() => fieldSend('record_evaluation', args)); } catch (e) { $('#sub').disabled = false; return; }
+    if (!r.queued && photos.length) uploadDocs(b.id, photos.map(f => ['evaluation', f])).then(u => { if (u.err) toast(`<b>${u.ok} of ${photos.length} photos sent.</b> ${esc(u.err.message)}`); });
     Object.assign(b, { answers: args.p_answers, score: sum(Object.values(ans), x => x), suggested, grade: finalGrade,
       overrideReason: args.p_reason, overrideStatus: changed ? 'pending' : null, evaluator: who(), evaluatedAt: Date.now(), status: 'evaluated' });
     cacheField();

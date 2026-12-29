@@ -159,6 +159,13 @@ function renderApply(arg, params) {
           <label>District<select name="district">${DISTRICTS.map(x => `<option>${x}</option>`).join('')}</select></label>
         </div>
         <label>Address or landmark<input name="address" required placeholder="e.g. Near the main market"></label>
+        <fieldset class="docs-in"><legend>Documents</legend>
+          <p class="muted small">Recommended. Photos are made smaller on your phone before sending. You can also show them to the evaluator on the visit.</p>
+          <div class="grid2">
+            <label class="file-in">ID card of the owner<input type="file" name="id_card" accept="image/*,application/pdf"><small>Photo or PDF</small></label>
+            <label class="file-in">Photo of the premises<input type="file" name="premises" accept="image/*" capture="environment"><small>The front of the shop or office</small></label>
+          </div>
+        </fieldset>
         ${d ? `<div class="note">${tf('estimate-note', { grade: d.grade, fee: money(S.fees[d.sector][d.grade]) })}</div>` : ''}
         ${held ? '' : `<div class="note">Want to secure the name first? <a href="#/name">Reserve it for 30 days</a> before you apply.</div>`}
         <button class="btn primary lg block">Submit application</button>
@@ -188,6 +195,9 @@ function renderApply(arg, params) {
       id = await act(() => rpc('submit_application', { p_name: f.name, p_owner: f.owner, p_phone: f.phone,
         p_sector: f.sector, p_district: f.district, p_address: f.address, p_reservation: held ? held.id : null }));
     } catch (err) { btn.disabled = false; btn.textContent = 'Submit application'; return; }
+    const files = [['id_card', $('#af [name=id_card]').files[0]], ['premises', $('#af [name=premises]').files[0]]].filter(x => x[1]);
+    let upl = null;
+    if (files.length) { btn.textContent = 'Sending documents…'; upl = await uploadDocs(id, files); }
     await loadData();
     const b = findBiz(id) || { id, name: f.name.trim(), phone: f.phone.trim() };
     draft = null;
@@ -196,6 +206,7 @@ function renderApply(arg, params) {
       <div class="done-ic">✓</div><h2>Application received</h2>
       <p class="muted">Your tracking number</p><div class="track-no">${b.id}</div>
       <p class="muted">Sent to the owner by SMS. Next, an evaluator visits the business and records its grade.</p>
+      ${upl ? `<p class="small ${upl.err ? 'warn-text' : 'muted'}">${upl.err ? `${upl.ok} of ${files.length} documents sent. ${esc(upl.err.message)}` : `${upl.ok} documents attached.`}</p>` : ''}
       <div class="btns center">
         <button class="btn primary" data-switch="evaluator" data-to="/field/#/evaluator/${b.id}">Demo: continue as the evaluator →</button>
         <a class="btn" href="#/track/${b.id}">Track application</a>
@@ -255,7 +266,9 @@ async function showTrack(q) {
   box.innerHTML = `<div class="panel">
     <div class="card-h"><div><h3>${esc(b.name)}</h3><p class="muted small">${sectorName(b.sector)} · ${esc(b.district)} · <span class="mono">${b.id}</span></p></div>${chip(st)}</div>
     <ol class="timeline">${steps.map(s => `<li class="${s[2] ? 'done' : ''}"><b>${s[0]}</b>${s[2] && s[1] ? `<small>${fmtDate(s[1])}</small>` : ''}</li>`).join('')}</ol>
+    ${b.byRef ? '' : `<div id="trdocs"></div>`}
   </div>${action}`;
+  if (!b.byRef) docsPanel($('#trdocs'), b.id, { quiet: true });
 
   const btn = $('#paybtn');
   if (btn) btn.onclick = () => startPayment(b);
