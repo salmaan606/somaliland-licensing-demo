@@ -253,8 +253,9 @@ async function showTrack(q) {
     ['Fee paid' + (lastPay ? ` · ${money(lastPay.amount)}` : ''), lastPay ? lastPay.at : b.issuedAt, !!lastPay || b.status === 'licensed'],
     ['Licence issued' + (b.licenceNo ? ` · ${b.licenceNo}` : ''), b.issuedAt, b.status === 'licensed'],
   ];
-  let action = '';
-  if (st === 'suspended' || st === 'revoked') action = `<div class="panel note-card">This licence is ${st === 'revoked' ? 'revoked' : 'suspended'}${b.suspendedReason ? `: ${esc(b.suspendedReason)}` : ''}. Contact the municipality office.</div>`;
+  let action = lifecycleAction(b, st) || '';
+  if (action) {}
+  else if (st === 'suspended' || st === 'revoked') action = `<div class="panel note-card">This licence is ${st === 'revoked' ? 'revoked' : 'suspended'}${b.suspendedReason ? `: ${esc(b.suspendedReason)}` : ''}. Contact the municipality office.</div>`;
   else if (st === 'submitted') action = `<div class="panel note-card">Waiting for an evaluator to visit. <a href="#" data-switch="evaluator" data-to="/field/#/evaluator/${b.id}">Demo: open it in the Field App as the evaluator →</a></div>`;
   else if (b.overrideStatus === 'pending') action = `<div class="panel note-card">${tf('override-pending', { grade: b.grade })}
       <a href="#" data-switch="field_supervisor" data-to="/field/#/evaluator">Demo: review it as the supervisor →</a></div>`;
@@ -267,7 +268,8 @@ async function showTrack(q) {
     <div class="card-h"><div><h3>${esc(b.name)}</h3><p class="muted small">${sectorName(b.sector)} · ${esc(b.district)} · <span class="mono">${b.id}</span></p></div>${chip(st)}</div>
     <ol class="timeline">${steps.map(s => `<li class="${s[2] ? 'done' : ''}"><b>${s[0]}</b>${s[2] && s[1] ? `<small>${fmtDate(s[1])}</small>` : ''}</li>`).join('')}</ol>
     ${b.byRef ? '' : `<div id="trdocs"></div>`}
-  </div>${action}`;
+  </div>${action}${ownerTools(b)}`;
+  wireLifecycle(b);
   if (!b.byRef) docsPanel($('#trdocs'), b.id, { quiet: true });
 
   const btn = $('#paybtn');

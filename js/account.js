@@ -61,6 +61,7 @@ function accountHome() {
   const lic = biz.filter(b => b.licenceNo);
   const apps = biz.filter(b => !b.licenceNo);
   const todo = [
+    ...biz.filter(b => b.status === 'returned').map(b => ({ t: `Correct and send again: ${b.name}`, s: `${b.id} · ${b.returnReason || ''}`, h: `#/track/${b.id}`, k: 'bad' })),
     ...biz.filter(b => ['expired', 'expiring'].includes(licStatus(b))).map(b => ({ t: `Renew ${b.name}`, s: `${b.licenceNo} · ${licStatus(b) === 'expired' ? 'expired' : 'expires'} ${fmtDate(b.expiresAt)}`, h: `#/track/${b.id}`, k: 'bad' })),
     ...biz.filter(b => b.status === 'evaluated' && b.overrideStatus !== 'pending').map(b => ({ t: `Pay the licence fee for ${b.name}`, s: `Grade ${b.grade} · ${money(feeFor(b))}`, h: `#/track/${b.id}`, k: 'gold' })),
     ...names.filter(n => nameStatus(n) === 'unpaid').map(n => ({ t: `Pay to reserve ${n.name}`, s: `${n.id} · ${money(S.nameFee)}`, h: `#/name/${n.id}`, k: 'gold' })),

@@ -73,7 +73,7 @@ const newAppBtnHtml = () => isDesk() ? `<a class="btn primary" href="#/apply">+ 
 function appRow(b) {
   return `<tr><td class="mono">${b.licenceNo || b.id}</td><td><b>${esc(b.name)}</b></td><td>${sectorName(b.sector)}</td>
     <td>${esc(b.district)}</td><td>${gradeTag(b.grade)}</td><td>${chip(licStatus(b))}</td>
-    <td class="r">${canSuspend() && b.licenceNo ? (b.suspendedStatus ? `<button class="btn sm" data-reinstate="${b.id}">Reinstate</button> ` : `<button class="btn sm" data-suspend="${b.id}">Suspend</button> `) : ''}${b.status === 'submitted' ? `<button class="btn sm" data-switch="evaluator" data-to="/field/#/evaluator/${b.id}" title="Demo: opens the Field App as the evaluator">Evaluate</button>` : b.licenceNo ? `<a class="btn sm" href="#/licence/${b.id}">Open</a>` : `<a class="btn sm" href="#/track/${b.id}">Open</a>`} <button class="btn sm" data-docs="${b.id}" title="Documents">Files</button></td></tr>`;
+    <td class="r">${canSuspend() && b.licenceNo ? (b.suspendedStatus ? `<button class="btn sm" data-reinstate="${b.id}">Reinstate</button> ` : `<button class="btn sm" data-suspend="${b.id}">Suspend</button> `) : ''}${b.status === 'submitted' ? `<button class="btn sm" data-switch="evaluator" data-to="/field/#/evaluator/${b.id}" title="Demo: opens the Field App as the evaluator">Evaluate</button>` : b.licenceNo ? `<a class="btn sm" href="#/licence/${b.id}">Open</a>` : `<a class="btn sm" href="#/track/${b.id}">Open</a>`}${b.status === 'submitted' && canDecide() ? ` <button class="btn sm" data-sendback="${b.id}">Send back</button>` : ''}${['submitted', 'returned', 'evaluated'].includes(b.status) && canDecide() ? ` <button class="btn sm" data-refuse="${b.id}">Refuse</button>` : ''} <button class="btn sm" data-docs="${b.id}" title="Documents">Files</button></td></tr>`;
 }
 const appHead = `<thead><tr><th>ID</th><th>Business</th><th>Type</th><th>District</th><th>Grade</th><th>Status</th><th></th></tr></thead>`;
 
@@ -129,11 +129,12 @@ function splitChart(d, withSlider) {
 
 // ---------- Applications ----------
 function adApplications() {
-  const filters = [['all', 'All'], ['submitted', 'Awaiting evaluation'], ['evaluated', 'Awaiting payment'], ['active', 'Valid'], ['expired', 'Expired']];
+  const filters = [['all', 'All'], ['submitted', 'Awaiting evaluation'], ['returned', 'Sent back'], ['evaluated', 'Awaiting payment'], ['active', 'Valid'], ['expired', 'Expired'], ['rejected', 'Refused']];
   let f = 'all';
   $('#am').innerHTML = adHead('Applications', 'Every application, from submission to licence.', newAppBtnHtml()) +
     `<div class="filters">${filters.map(([k, l]) => `<button data-f="${k}" class="${k === f ? 'on' : ''}">${l}</button>`).join('')}</div>
-     <div class="panel"><div class="table-wrap scroll tall"><table class="tbl">${appHead}<tbody id="at"></tbody></table></div></div>`;
+     <div class="panel"><div class="table-wrap scroll tall"><table class="tbl">${appHead}<tbody id="at"></tbody></table></div></div><div id="chg"></div>`;
+  changesPanel($('#chg'));
   const draw = () => {
     const list = [...S.biz].sort((a, b) => b.createdAt - a.createdAt).filter(b => f === 'all' || licStatus(b) === f || (f === 'active' && licStatus(b) === 'expiring'));
     $('#at').innerHTML = list.map(appRow).join('') || '<tr><td colspan="7" class="muted">Nothing here.</td></tr>'; wireSuspend();
@@ -318,7 +319,9 @@ const AUDIT_LABEL = {
   'settings.fees_changed': 'Licence fees changed', 'settings.split_changed': 'Revenue split changed', 'settings.name_fee_changed': 'Name fee changed',
   'settings.demo_mode': 'Demo mode changed', 'name.reserved': 'Name reserved', 'name.paid': 'Name fee paid', 'name.used': 'Name used for a licence',
   'name.cancelled': 'Name reservation cancelled', 'role.changed': 'Staff level changed', 'demo.reset': 'Demo data reset', 'owner.signed_in': 'Owner signed in by phone code', 'staff.requested': 'Staff access requested', 'staff.approved': 'Staff access approved',
-  'staff.declined': 'Staff request declined', 'staff.disabled': 'Staff account switched off', 'staff.enabled': 'Staff account switched on', 'document.added': 'Document attached',
+  'staff.declined': 'Staff request declined', 'staff.disabled': 'Staff account switched off', 'staff.enabled': 'Staff account switched on', 'document.added': 'Document attached', 'application.returned': 'Sent back for corrections', 'application.resubmitted': 'Corrected and sent again',
+  'application.rejected': 'Application refused', 'change.requested': 'Change requested', 'change.approved': 'Change approved', 'change.rejected': 'Change rejected',
+  'licence.closed': 'Business closed', 'name.extended': 'Name reservation extended',
 };
 function auditDetail(a) {
   const x = a.details || {};

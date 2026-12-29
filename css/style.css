@@ -578,3 +578,8 @@ body[data-page="admin"] .foot { display: none; }
 .doc img, .doc .doc-pdf { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 6px; background: var(--panel); display: grid; place-items: center; font: 700 14px var(--mono); color: var(--muted); }
 .doc b { font-size: 12.5px; } .doc small { font-size: 11px; color: var(--muted); }
 .warn-text { color: var(--warn, #c77700); }
+
+/* Lifecycle */
+.note-card.warn { border-color: var(--warn, #c77700); }
+#fixf { margin-top: 12px; }
+#askf textarea { width: 100%; font: inherit; padding: 10px; border-radius: 10px; border: 1px solid var(--line2); background: var(--panel2); color: var(--text); }

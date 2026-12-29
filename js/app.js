@@ -22,6 +22,7 @@ const STATUS = {
   active: ['Valid', 'ok'], expiring: ['Expires soon', 'warn'], expired: ['Expired', 'bad'],
   submitted: ['Awaiting evaluation', 'info'], evaluated: ['Awaiting payment', 'gold'],
   suspended: ['Suspended', 'bad'], revoked: ['Revoked', 'bad'],
+  returned: ['Sent back for corrections', 'warn'], rejected: ['Refused', 'bad'], closed: ['Closed', 'bad'],
 };
 function chip(st) { const [t, k] = STATUS[st] || [st, 'info']; return `<span class="chip ${k}"><i></i>${t}</span>`; }
 function gradeTag(g) { return g ? `<span class="grade g-${g}">${g}</span>` : '<span class="muted">—</span>'; }
@@ -72,7 +73,7 @@ function makeQR(el, text, size) {
 // The cream licence card, used on the home page, the licence page and the phone.
 function licenceCard(b, opts = {}) {
   const st = licStatus(b);
-  const stamp = st === 'expired' ? ['Expired', 'bad'] : st === 'suspended' ? ['Suspended', 'bad'] : st === 'revoked' ? ['Revoked', 'bad'] : ['Approved', ''];
+  const stamp = st === 'expired' ? ['Expired', 'bad'] : st === 'suspended' ? ['Suspended', 'bad'] : st === 'revoked' ? ['Revoked', 'bad'] : st === 'closed' ? ['Closed', 'bad'] : ['Approved', ''];
   return `<div class="lcard ${opts.big ? 'big' : ''}">
     <div class="lc-kicker">Business licence · ${new Date(b.issuedAt).getFullYear()}</div>
     <div class="lc-name">${esc(b.name)}</div>

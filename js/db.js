@@ -57,7 +57,7 @@ async function switchRole(role, to) {
 const ms = t => t ? new Date(t).getTime() : null;
 const mapName = x => ({ id: x.id, name: x.name, owner: x.owner_name, phone: x.phone, status: x.status, createdAt: ms(x.created_at),
   paidAt: ms(x.paid_at), expiresAt: ms(x.expires_at), receipt: x.receipt, amount: x.amount == null ? null : +x.amount, method: x.method,
-  businessId: x.business_id, byDesk: x.by_desk });
+  businessId: x.business_id, byDesk: x.by_desk, extendedAt: ms(x.extended_at) });
 
 // Loads everything this user may see into S, in the shape the screens use.
 async function loadData() {
@@ -78,6 +78,7 @@ async function loadData() {
       evaluator: x.evaluator, evaluatedAt: ms(x.evaluated_at), photos: x.photos, gps: x.gps, assignedTo: x.assigned_to,
       evaluatedBy: x.evaluated_by, evaluatedRole: x.evaluated_role, overrideReviewedBy: x.override_reviewed_by,
       suspendedStatus: x.suspended_status, suspendedReason: x.suspended_reason, suspendedAt: ms(x.suspended_at), suspendedBy: x.suspended_by,
+      returnReason: x.return_reason, returnedAt: ms(x.returned_at), returnedBy: x.returned_by, resubmittedAt: ms(x.resubmitted_at),
       licenceNo: x.licence_no, issuedAt: ms(x.issued_at), expiresAt: ms(x.expires_at), payments: [], reminders: [],
     }));
     p.data.forEach(x => by[x.business_id]?.payments.push({ receipt: x.receipt, amount: +x.amount, at: ms(x.paid_at), method: x.method, split: x.split, takenBy: x.taken_by_name }));

@@ -165,7 +165,8 @@ function evDetail(id) {
     <div class="q" id="ovr" hidden><div class="q-t">Final grade</div>
       <div class="seg grades" id="fg">${GRADES.map(g => `<button type="button" data-v="${g}">${g}</button>`).join('')}</div>
       <input id="why" placeholder="Reason for changing the suggested grade (at least 10 characters)" hidden></div>
-    <button class="btn primary block" id="sub" disabled>Submit evaluation</button></div>`;
+    <button class="btn primary block" id="sub" disabled>Submit evaluation</button>
+    <button class="btn ghost block" data-sendback="${b.id}">Send back to the owner for corrections</button></div>`;
 
   const update = () => {
     const done = Object.keys(ans).length === CHECKLIST.length;

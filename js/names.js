@@ -85,6 +85,7 @@ function renderNameDetail(r) {
     </div>`;
   else if (st === 'reserved') action = `<div class="panel note-card ok">This name is held for you until <b>${fmtDate(r.expiresAt)}</b>. Nobody else can register or reserve it until then.
       <div class="btns"><a class="btn primary" href="#/apply?res=${r.id}">Apply for a licence with this name →</a></div>
+      ${canExtend(r) ? `<button class="btn" id="extend">Extend by 30 days (once)</button>` : r.extendedAt ? `<p class="muted small">Extended once already.</p>` : ''}
       <button class="btn link" id="cancel">Cancel this reservation</button></div>`;
   else if (st === 'used') action = `<div class="panel note-card ok">This name was used for licence application <a class="mono" href="#/track/${r.businessId}">${r.businessId}</a>.</div>`;
   else if (st === 'expired') action = `<div class="panel note-card">The 30 days have passed and the name is free again. You can reserve it again if nobody else has.
@@ -110,6 +111,7 @@ function renderNameDetail(r) {
     </div></section>`);
 
   if ($('#paybtn')) $('#paybtn').onclick = () => payName(r);
+  if ($('#extend')) $('#extend').onclick = () => extendName(r);
   if ($('#cancel')) $('#cancel').onclick = async () => {
     if (!confirm('Cancel this name reservation? The fee is not refunded.')) return;
     await act(() => rpc('cancel_reservation', { p_id: r.id }), 'Reservation cancelled.');
