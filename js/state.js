@@ -41,6 +41,7 @@ let S = { biz: [], names: [], namePays: [], nameFee: 25, fees: defaultFees(), sp
 
 // ---- Queries and actions ----
 function licStatus(b) {
+  if (b.suspendedStatus) return b.suspendedStatus;
   if (b.status !== 'licensed') return b.status;
   const now = Date.now();
   if (b.expiresAt < now) return 'expired';

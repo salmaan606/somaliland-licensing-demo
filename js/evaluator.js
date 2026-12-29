@@ -107,7 +107,8 @@ function evReview(pb, todo, pending) {
     ${pending.map(b => `<div class="ps-card"><b>${esc(b.name)}</b>
       <small>${tf('graded-suggested', { who: esc(b.evaluator), grade: b.grade, suggested: b.suggested, score: b.score })}</small>
       <small class="self">Reason: ${esc(b.overrideReason)}</small>
-      <div class="row2"><button class="btn sm primary" data-acc="${b.id}">Accept ${b.grade}</button><button class="btn sm" data-rej="${b.id}">Use ${b.suggested}</button></div></div>`).join('')
+      ${b.evaluatedBy === ME.id && b.evaluatedRole === ME.role ? '<small class="warn-text">You graded this yourself, so another supervisor must review it.</small>'
+        : `<div class="row2"><button class="btn sm primary" data-acc="${b.id}">Accept ${b.grade}</button><button class="btn sm" data-rej="${b.id}">Use ${b.suggested}</button></div>`}</div>`).join('')
       || '<div class="ps-empty">No grade changes waiting.</div>'}
     <div class="ps-sub">Assign applications (${todo.length})</div>
     ${todo.map(b => `<div class="ps-card"><b>${esc(b.name)}</b><small>${esc(b.district)} · ${esc(b.address)}</small>
@@ -163,7 +164,7 @@ function evDetail(id) {
     <div class="suggest" id="sg">Answer all 4 questions to see the suggested grade.</div>
     <div class="q" id="ovr" hidden><div class="q-t">Final grade</div>
       <div class="seg grades" id="fg">${GRADES.map(g => `<button type="button" data-v="${g}">${g}</button>`).join('')}</div>
-      <input id="why" placeholder="Reason for changing the suggested grade" hidden></div>
+      <input id="why" placeholder="Reason for changing the suggested grade (at least 10 characters)" hidden></div>
     <button class="btn primary block" id="sub" disabled>Submit evaluation</button></div>`;
 
   const update = () => {
@@ -177,7 +178,7 @@ function evDetail(id) {
       $$('#fg button').forEach(x => x.classList.toggle('on', x.dataset.v === finalGrade));
       $('#why').hidden = finalGrade === suggested;
     }
-    $('#sub').disabled = !done || (finalGrade !== suggested && !$('#why').value.trim());
+    $('#sub').disabled = !done || (finalGrade !== suggested && $('#why').value.trim().length < 10);
   };
   $$('.seg[data-q]').forEach(seg => seg.onclick = e => {
     const btn = e.target.closest('button'); if (!btn) return;

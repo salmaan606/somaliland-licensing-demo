@@ -74,14 +74,16 @@ async function loadData() {
       status: x.status, createdAt: ms(x.created_at), answers: x.answers, score: x.score, suggested: x.suggested, grade: x.grade,
       overrideReason: x.override_reason, overrideStatus: x.override_status, overrideReviewedBy: x.override_reviewed_by,
       evaluator: x.evaluator, evaluatedAt: ms(x.evaluated_at), photos: x.photos, gps: x.gps, assignedTo: x.assigned_to,
+      evaluatedBy: x.evaluated_by, evaluatedRole: x.evaluated_role, overrideReviewedBy: x.override_reviewed_by,
+      suspendedStatus: x.suspended_status, suspendedReason: x.suspended_reason, suspendedAt: ms(x.suspended_at), suspendedBy: x.suspended_by,
       licenceNo: x.licence_no, issuedAt: ms(x.issued_at), expiresAt: ms(x.expires_at), payments: [], reminders: [],
     }));
-    p.data.forEach(x => by[x.business_id]?.payments.push({ receipt: x.receipt, amount: +x.amount, at: ms(x.paid_at), method: x.method, split: x.split }));
+    p.data.forEach(x => by[x.business_id]?.payments.push({ receipt: x.receipt, amount: +x.amount, at: ms(x.paid_at), method: x.method, split: x.split, takenBy: x.taken_by_name }));
     r.data.forEach(x => by[x.business_id]?.reminders.push(ms(x.sent_at)));
     const names = n.data.map(mapName);
     const nameById = Object.fromEntries(names.map(x => [x.id, x]));
-    const namePays = p.data.filter(x => x.reservation_id).map(x => ({ receipt: x.receipt, amount: +x.amount, at: ms(x.paid_at), method: x.method, split: x.split, name: nameById[x.reservation_id] }));
-    S = { biz, names, namePays, fees: s.data.fees, split: s.data.split, nameFee: +s.data.name_fee };
+    const namePays = p.data.filter(x => x.reservation_id).map(x => ({ receipt: x.receipt, amount: +x.amount, at: ms(x.paid_at), method: x.method, split: x.split, takenBy: x.taken_by_name, name: nameById[x.reservation_id] }));
+    S = { biz, names, namePays, fees: s.data.fees, split: s.data.split, nameFee: +s.data.name_fee, demoMode: s.data.demo_mode };
     const pays = [...biz.flatMap(x => x.payments), ...namePays];
     S.stats = {
       monthly: last12Months().map(m => sum(pays.filter(q => sameMonth(q.at, m)), q => q.amount)),
@@ -90,7 +92,7 @@ async function loadData() {
   } else {
     const snap = await rpc('registration_snapshot');
     S = {
-      fees: snap.fees, split: snap.split, nameFee: +snap.nameFee, names: (snap.names || []).map(mapName), namePays: [], stats: { monthly: snap.stats.monthly.map(Number), collected12: +snap.stats.collected12 },
+      fees: snap.fees, split: snap.split, nameFee: +snap.nameFee, demoMode: snap.demoMode, names: (snap.names || []).map(mapName), namePays: [], stats: { monthly: snap.stats.monthly.map(Number), collected12: +snap.stats.collected12 },
       biz: snap.biz.map(x => ({ ...x, createdAt: ms(x.createdAt), evaluatedAt: ms(x.evaluatedAt), issuedAt: ms(x.issuedAt), expiresAt: ms(x.expiresAt),
         payments: x.payments.map(q => ({ ...q, amount: +q.amount, at: ms(q.at) })), reminders: [] })),
     };

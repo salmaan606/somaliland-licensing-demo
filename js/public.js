@@ -4,7 +4,7 @@ let draft = null; // answers carried from the fee estimator into the application
 
 function renderHome() {
   const lic = S.biz.filter(b => b.status === 'licensed');
-  const active = lic.filter(b => licStatus(b) !== 'expired');
+  const active = lic.filter(b => !['expired', 'suspended', 'revoked'].includes(licStatus(b)));
   const months = last12Months();
   const monthly = S.stats.monthly;
   const issued = months.map(d => lic.filter(b => sameMonth(b.issuedAt, d)).length);
@@ -220,9 +220,17 @@ function renderTrack(arg) {
   if (q) showTrack(q);
 }
 
-function showTrack(q) {
+async function showTrack(q) {
   if (/^NAM-/i.test(q)) { location.hash = '#/name/' + encodeURIComponent(q.toUpperCase()); return; }
-  const b = findBiz(q), box = $('#tr');
+  let b = findBiz(q);
+  const box = $('#tr');
+  if (!b) {
+    // Not one of this visitor's own: look it up by reference (status only, no personal details).
+    const [x] = await rpc('track_application', { app_id: q }).catch(() => []);
+    if (x) b = { id: x.id, name: x.name, sector: x.sector, district: x.district, status: x.status, grade: x.grade, licenceNo: x.licence_no,
+      createdAt: ms(x.created_at), evaluatedAt: ms(x.evaluated_at), issuedAt: ms(x.issued_at), expiresAt: ms(x.expires_at),
+      overrideStatus: x.override_status, suspendedStatus: x.suspended_status, payments: [], reminders: [], byRef: true };
+  }
   if (!b) { box.innerHTML = `<div class="panel empty">No application or licence found for <b>${esc(q)}</b>.</div>`; return; }
   const st = licStatus(b);
   const lastPay = b.payments[b.payments.length - 1];
@@ -235,7 +243,8 @@ function showTrack(q) {
     ['Licence issued' + (b.licenceNo ? ` · ${b.licenceNo}` : ''), b.issuedAt, b.status === 'licensed'],
   ];
   let action = '';
-  if (st === 'submitted') action = `<div class="panel note-card">Waiting for an evaluator to visit. <a href="#" data-switch="evaluator" data-to="/field/#/evaluator/${b.id}">Demo: open it in the Field App as the evaluator →</a></div>`;
+  if (st === 'suspended' || st === 'revoked') action = `<div class="panel note-card">This licence is ${st === 'revoked' ? 'revoked' : 'suspended'}${b.suspendedReason ? `: ${esc(b.suspendedReason)}` : ''}. Contact the municipality office.</div>`;
+  else if (st === 'submitted') action = `<div class="panel note-card">Waiting for an evaluator to visit. <a href="#" data-switch="evaluator" data-to="/field/#/evaluator/${b.id}">Demo: open it in the Field App as the evaluator →</a></div>`;
   else if (b.overrideStatus === 'pending') action = `<div class="panel note-card">${tf('override-pending', { grade: b.grade })}
       <a href="#" data-switch="field_supervisor" data-to="/field/#/evaluator">Demo: review it as the supervisor →</a></div>`;
   else if (st === 'evaluated') action = payPanel(b, false);
@@ -313,7 +322,7 @@ async function renderLicence(arg) {
       </dl>
       <p class="muted small">Display this licence at your premises. Anyone can scan the QR code to check it is genuine and current.</p>
       <div class="btns">
-        ${st !== 'active' ? `<a class="btn primary" href="#/track/${b.id}">Renew now</a>` : ''}
+        ${['expired', 'expiring'].includes(st) ? `<a class="btn primary" href="#/track/${b.id}">Renew now</a>` : ''}
         <button class="btn" onclick="window.print()">Print</button>
         <a class="btn" href="#/verify?q=${b.licenceNo}">Verification page</a>
       </div>
@@ -327,24 +336,39 @@ function renderVerify(arg, params) {
   view(`<section class="wrap narrow">
     <div class="page-head"><span class="eyebrow">Public check</span><h1>Is this business licensed?</h1>
     <p class="muted">Scanning the QR code on a licence opens this page. Owner phone numbers and payments are never shown.</p></div>
-    <form class="panel row" id="vf"><input id="vq" value="${esc(q)}" placeholder="Licence number or business name" required><button class="btn primary">Check</button></form>
-    <div id="vr"></div></section>`);
+    <form class="panel row" id="vf"><input id="vq" value="${esc(q)}" placeholder="Licence number, business name or receipt number" required><button class="btn primary">Check</button></form>
+    <div id="vr"></div>
+    <p class="hint">Got a receipt? Enter its number (RC-…) to confirm the payment is real.</p></section>`);
   $('#vf').onsubmit = e => { e.preventDefault(); location.hash = '#/verify?q=' + encodeURIComponent($('#vq').value.trim()); };
   if (!q) return;
+  if (/^RC-/i.test(q)) { verifyReceipt(q); return; }
 
   let res = S.biz.filter(b => b.licenceNo === q.toUpperCase());
   if (!res.length && norm(q).length >= 2) res = S.biz.filter(b => norm(b.name).includes(norm(q))).slice(0, 8);
   $('#vr').innerHTML = res.length ? res.map(b => {
     const st = licStatus(b);
     const k = (STATUS[st] || [])[1];
-    const icon = st === 'active' ? '✓' : st === 'expiring' ? '!' : st === 'expired' ? '✕' : '…';
+    const icon = st === 'active' ? '✓' : st === 'expiring' ? '!' : ['expired', 'suspended', 'revoked'].includes(st) ? '✕' : '…';
     return `<div class="panel vres v-${k}">
       <div class="vicon">${icon}</div>
       <div class="vbody"><h3>${esc(b.name)}</h3><p class="muted">${sectorName(b.sector)} · ${esc(b.district)}</p>
-      ${b.licenceNo ? `<p class="small"><span class="mono">${b.licenceNo}</span> · Grade ${b.grade} · ${st === 'expired' ? 'expired' : 'valid until'} ${fmtDate(b.expiresAt)}</p>` : `<p class="small muted">Not licensed yet: application in progress.</p>`}</div>
+      ${b.licenceNo ? `<p class="small"><span class="mono">${b.licenceNo}</span> · Grade ${b.grade} · ${st === 'expired' ? 'expired' : 'valid until'} ${fmtDate(b.expiresAt)}</p>` : `<p class="small muted">Not licensed yet: application in progress.</p>`}
+      ${b.suspendedStatus ? `<p class="small warn-text">${b.suspendedStatus === 'revoked' ? 'Licence revoked' : 'Licence suspended'}: ${esc(b.suspendedReason || '')}</p>` : ''}</div>
       ${chip(st)}</div>`;
   }).join('')
     : `<div class="panel empty">No business found for <b>${esc(q)}</b>. If a business shows a licence that isn't listed here, it may be fake.</div>`;
+}
+
+// Receipt check: confirms a receipt number is real and what it paid for.
+async function verifyReceipt(q) {
+  $('#vr').innerHTML = '<div class="panel empty">Loading…</div>';
+  const r = await rpc('check_receipt', { q }).catch(() => null);
+  $('#vr').innerHTML = r ? `<div class="panel vres v-ok"><div class="vicon">✓</div>
+      <div class="vbody"><h3>Receipt ${esc(r.receipt)} is genuine</h3>
+      <p class="muted">${money(+r.amount)} · ${esc(r.method)} · ${fmtDate(new Date(r.paid_at).getTime())}</p>
+      <p class="small">${r.for === 'licence' ? 'Licence fee' : 'Name reservation'} for <b>${esc(r.name)}</b> · <span class="mono">${esc(r.ref)}</span></p></div></div>`
+    : `<div class="panel vres v-bad"><div class="vicon">✕</div><div class="vbody"><h3>Receipt not found</h3>
+      <p class="muted">No payment has this receipt number. If someone showed you this receipt, it may be fake.</p></div></div>`;
 }
 
 // Business name check against the whole register (exact match blocked, similar names flagged).
