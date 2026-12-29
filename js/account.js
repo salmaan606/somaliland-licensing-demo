@@ -97,7 +97,10 @@ function accountHome() {
       <div class="panel"><div class="card-h"><h3>Receipts</h3></div>
         ${receipts.length ? `<div class="table-wrap"><table class="tbl"><tbody>${receipts.map(p => `<tr><td class="mono"><a href="#/receipt/${p.receipt}">${p.receipt}</a></td><td>${esc(p.what)}<small>${fmtDate(p.at)} · ${esc(p.method || '')}</small></td>
           <td class="r mono"><b>${money(p.amount)}</b></td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">No payments yet.</p>'}</div>
-    </div></section>`);
+    </div>
+    <div class="panel"><div class="card-h"><h3>Messages sent to you</h3><small class="muted">SMS to ${esc(ME.phone)}</small></div><div id="acsms"><p class="muted">Loading…</p></div></div>
+    </section>`);
+  ownerMessages($('#acsms'));
   $('#signout').onclick = async () => {
     await act(() => rpc('owner_sign_out'));
     ME.phone = null; await loadData(); accountSignIn();

@@ -589,3 +589,9 @@ body[data-page="admin"] .foot { display: none; }
 .mini-stats dt { color: var(--muted); } .mini-stats dd { margin: 0; font: 700 18px var(--mono); text-align: right; }
 .bad-text { color: var(--red) !important; font-weight: 700; }
 .kpi .small { display: block; margin-top: 4px; }
+
+/* SMS log */
+.sms-body small { display: block; margin-top: 3px; }
+.sms-list { display: grid; gap: 10px; }
+.sms-item { padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; }
+.sms-meta { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 6px; flex-wrap: wrap; }

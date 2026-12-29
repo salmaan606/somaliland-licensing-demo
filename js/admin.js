@@ -2,16 +2,16 @@
 
 const ADMIN_TABS = [
   ['overview', 'Overview'], ['performance', 'Performance'], ['applications', 'Applications'], ['names', 'Names'], ['renewals', 'Renewals'], ['payments', 'Payments'],
-  ['grading', 'Grading'], ['businesses', 'Businesses'], ['audit', 'Audit log'], ['settings', 'Settings'], ['staff', 'Staff'],
+  ['grading', 'Grading'], ['businesses', 'Businesses'], ['messages', 'Messages'], ['audit', 'Audit log'], ['settings', 'Settings'], ['staff', 'Staff'],
 ];
 // What each level sees in Management.
 const TABS_FOR = {
-  muni_clerk: ['applications', 'names', 'payments', 'businesses'],
-  muni_officer: ['overview', 'performance', 'applications', 'names', 'renewals', 'payments', 'grading', 'businesses'],
-  muni_director: ['overview', 'performance', 'applications', 'names', 'renewals', 'payments', 'grading', 'businesses', 'audit', 'settings'],
+  muni_clerk: ['applications', 'names', 'payments', 'businesses', 'messages'],
+  muni_officer: ['overview', 'performance', 'applications', 'names', 'renewals', 'payments', 'grading', 'businesses', 'messages'],
+  muni_director: ['overview', 'performance', 'applications', 'names', 'renewals', 'payments', 'grading', 'businesses', 'messages', 'audit', 'settings'],
   ministry_officer: ['overview', 'performance', 'names', 'payments', 'businesses'],
   ministry_director: ['overview', 'performance', 'names', 'payments', 'businesses', 'audit', 'settings'],
-  admin: ['overview', 'performance', 'applications', 'names', 'renewals', 'payments', 'grading', 'businesses', 'audit', 'settings', 'staff'],
+  admin: ['overview', 'performance', 'applications', 'names', 'renewals', 'payments', 'grading', 'businesses', 'messages', 'audit', 'settings', 'staff'],
 };
 const isDesk = () => can('muni_clerk', 'muni_officer', 'muni_director');
 const canRemind = () => can('muni_officer', 'muni_director', 'admin');
@@ -39,7 +39,7 @@ function renderAdmin(arg) {
     <div class="app-main" id="am"></div>
   </section>`);
   ({ overview: adOverview, performance: adPerformance, applications: adApplications, names: adNames, renewals: adRenewals, payments: adPayments,
-     grading: adGrading, businesses: adBusinesses, audit: adAudit, settings: adSettings, staff: adStaff })[tab](d);
+     grading: adGrading, businesses: adBusinesses, messages: adMessages, audit: adAudit, settings: adSettings, staff: adStaff })[tab](d);
   wireSuspend();
 }
 
