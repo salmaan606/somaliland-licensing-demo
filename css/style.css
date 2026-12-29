@@ -587,5 +587,5 @@ body[data-page="admin"] .foot { display: none; }
 /* Performance */
 .mini-stats { display: grid; grid-template-columns: 1fr auto; gap: 10px 16px; margin: 6px 0 0; }
 .mini-stats dt { color: var(--muted); } .mini-stats dd { margin: 0; font: 700 18px var(--mono); text-align: right; }
-.bad-text { color: var(--bad, #c0392b); font-weight: 700; }
+.bad-text { color: var(--red) !important; font-weight: 700; }
 .kpi .small { display: block; margin-top: 4px; }
