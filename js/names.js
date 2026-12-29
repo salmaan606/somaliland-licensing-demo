@@ -32,7 +32,7 @@ function renderName(arg) {
           <label>Business name<input name="name" id="bn" required placeholder="e.g. Iftin Bakery"><span class="namecheck" id="nc"></span></label>
           <div class="grid2">
             <label>Owner's full name<input name="owner" required></label>
-            <label>Phone (Zaad / eDahab)<input name="phone" required placeholder="063 4xx xxxx"></label>
+            <label>Phone (Zaad / eDahab)<input name="phone" required placeholder="063 4xx xxxx" value="${!isStaff() && ME.phone ? esc(ME.phone) : ''}"></label>
           </div>
           <div class="note">The name check is free. Reserving costs <b>${money(S.nameFee)}</b>, and the name is held for 30 days once paid.</div>
           <button class="btn primary lg block">Reserve this name</button>

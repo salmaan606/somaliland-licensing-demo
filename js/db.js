@@ -19,7 +19,7 @@ const ROLES = {
   admin:             { app: 'manage',       label: 'System admin',          group: 'Management' },
 };
 const APP_PATH = { registration: '/', field: '/field/', manage: '/manage/' };
-const ME = { id: null, role: 'owner', name: null };
+const ME = { id: null, role: 'owner', name: null, phone: null };
 const can = (...roles) => roles.includes(ME.role);
 const isStaff = () => ME.role !== 'owner';
 
@@ -38,10 +38,11 @@ async function ensureSession() {
     session = r.data.session;
   }
   ME.id = session.user.id;
-  const { data } = await sb.from('profiles').select('role, full_name').eq('id', ME.id).maybeSingle();
+  const { data } = await sb.from('profiles').select('role, full_name, phone, phone_verified_at').eq('id', ME.id).maybeSingle();
   if (!data) await rpc('set_demo_role', { r: 'owner' });
   ME.role = data?.role || 'owner';
   ME.name = data?.full_name || null;
+  ME.phone = data?.phone_verified_at && ME.role === 'owner' ? data.phone : null;
 }
 
 // Demo: switch role in one click and open that role's app.

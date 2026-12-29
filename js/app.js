@@ -105,7 +105,7 @@ function parseHash() {
 // Each of the three apps has its own pages; they share one database and these helpers.
 const APP = document.body.dataset.app || 'registration';
 const ROUTES = {
-  registration: { '': renderHome, name: renderName, apply: renderApply, track: renderTrack, licence: renderLicence, verify: renderVerify },
+  registration: { '': renderHome, account: renderAccount, name: renderName, apply: renderApply, track: renderTrack, licence: renderLicence, verify: renderVerify },
   field: { '': renderEvaluator, evaluator: renderEvaluator },
   manage: { '': renderAdmin, admin: renderAdmin, name: renderName, apply: renderApply, track: renderTrack, licence: renderLicence },
 };

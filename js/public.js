@@ -152,7 +152,7 @@ function renderApply(arg, params) {
           : `<label>Business name<input name="name" id="bn" required placeholder="e.g. Iftin Bakery"><span class="namecheck" id="nc"></span></label>`}
         <div class="grid2">
           <label>Owner's full name<input name="owner" required value="${held ? esc(held.owner || '') : ''}"></label>
-          <label>Phone (Zaad / eDahab)<input name="phone" required placeholder="063 4xx xxxx" value="${held ? esc(held.phone || '') : ''}"></label>
+          <label>Phone (Zaad / eDahab)<input name="phone" required placeholder="063 4xx xxxx" value="${held ? esc(held.phone || '') : !isStaff() && ME.phone ? esc(ME.phone) : ''}"></label>
         </div>
         <div class="grid2">
           <label>Business type<select name="sector">${SECTORS.map(s => `<option value="${s.id}" ${d && d.sector === s.id ? 'selected' : ''}>${s.name}</option>`).join('')}</select></label>

@@ -497,3 +497,14 @@ body[data-page="admin"] .foot { display: none; }
 .name-fee p { margin: 0 0 8px; flex: 1; min-width: 200px; }
 /* Keep the header on one line: staff app links give way first (the demo bar's Switch role covers them). */
 @media (max-width: 1500px) { body[data-app="registration"] .nav a.staff, body[data-app="registration"] .nav .sep { display: none; } }
+
+/* Owner account */
+.nav a.acct { border: 1px solid var(--line2); border-radius: 999px; padding: 6px 12px; margin-left: 6px; }
+.nav a.acct.active, .nav a.acct:hover { border-color: var(--accent); color: var(--accent); }
+.acct-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; flex-wrap: wrap; }
+.todo { display: grid; gap: 8px; }
+.todo-item { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line2); border-radius: 12px; color: inherit; text-decoration: none; transition: border-color .15s; }
+.todo-item:hover { border-color: var(--accent); }
+.todo-item small { display: block; color: var(--muted); }
+.todo-item .chip { padding: 0; width: 12px; height: 12px; }
+.todo-item > span:last-child { color: var(--accent); font-weight: 700; }
