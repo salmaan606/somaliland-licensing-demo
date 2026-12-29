@@ -53,6 +53,7 @@
   <script src="/js/names.js"></script>
   <script src="/js/account.js"></script>
   <script src="/js/docs.js"></script>
+  <script src="/js/staff.js"></script>
   <script src="/js/evaluator.js"></script>
   <script src="/js/admin.js"></script>
   <script src="/js/demo.js"></script>
@@ -62,15 +63,7 @@
       try { await ensureSession(); } catch (e) { $('#tiles').innerHTML = `<p class="muted">Couldn't reach the database. ${esc(e.message)}</p>`; return; }
       $('#tiles').innerHTML = roleTiles();
     })();
-    $('#lf').onsubmit = async e => {
-      e.preventDefault();
-      const f = Object.fromEntries(new FormData(e.target));
-      $('#lmsg').textContent = 'Signing in…';
-      const { error } = await sb.auth.signInWithPassword({ email: f.email, password: f.password });
-      if (error) { $('#lmsg').textContent = error.message; return; }
-      await ensureSession();
-      location.href = APP_PATH[ROLES[ME.role].app];
-    };
+    wireLoginPage();
   </script>
 </body>
 </html>

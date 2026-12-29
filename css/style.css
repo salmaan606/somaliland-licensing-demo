@@ -560,3 +560,10 @@ body[data-page="admin"] .foot { display: none; }
 .form-layout > *, .grid-2 > *, .grid-2-1 > * { min-width: 0; }
 .form .note, .acct-head h1 { overflow-wrap: anywhere; }
 @media (max-width: 720px) { .grid-2, .grid-2-1 { grid-template-columns: minmax(0, 1fr); } .form-layout { grid-template-columns: minmax(0, 1fr); } }
+
+/* Staff accounts and two-step sign-in */
+.mfa-qr { background: #fff; padding: 12px; border-radius: 10px; width: max-content; margin: 8px 0 12px; }
+.mfa-qr img { display: block; }
+.steps-list { padding-left: 20px; margin: 6px 0; font-weight: 600; }
+.who-chip a { color: inherit; font-weight: 700; margin: 0 6px; }
+.tbl td small { display: block; color: var(--muted); font-size: 12px; }

@@ -39,6 +39,7 @@ function openSwitcher() {
 function demoBar() {
   const bar = $('.demo-bar');
   if (!bar || $('#who-chip')) return;
+  if (isReal()) { staffBar(); return; }
   const el = document.createElement('span');
   el.id = 'who-chip';
   el.className = 'who-chip';

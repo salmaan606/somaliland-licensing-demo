@@ -266,18 +266,7 @@ function adSettings(d) {
   };
 }
 
-// ---------- Staff (system admin) ----------
-async function adStaff() {
-  $('#am').innerHTML = adHead('Staff and levels', 'The system admin adds staff and sets what each person can see and do.') +
-    `<div class="panel"><div class="table-wrap scroll tall"><table class="tbl"><thead><tr><th>Name</th><th>Level</th><th>Since</th></tr></thead><tbody id="stf"><tr><td colspan="3" class="muted">Loading…</td></tr></tbody></table></div></div>
-    <p class="hint">In this demo every visitor gets a temporary account. Real staff accounts are created by the admin and sign in with email and password.</p>`;
-  const { data, error } = await sb.from('profiles').select('id, role, full_name, created_at').neq('role', 'owner').order('created_at', { ascending: false }).limit(50);
-  if (error) { $('#stf').innerHTML = `<tr><td colspan="3">${esc(error.message)}</td></tr>`; return; }
-  $('#stf').innerHTML = data.map(p => `<tr><td><b>${esc(p.full_name || '—')}</b>${p.id === ME.id ? ' <span class="chip info"><i></i>You</span>' : ''}</td>
-    <td><select data-uid="${p.id}" ${p.id === ME.id ? 'disabled' : ''}>${Object.entries(ROLES).map(([id, r]) => `<option value="${id}" ${id === p.role ? 'selected' : ''}>${r.label}</option>`).join('')}</select></td>
-    <td>${fmtDate(p.created_at)}</td></tr>`).join('');
-  $$('[data-uid]').forEach(sel => sel.onchange = () => act(() => rpc('admin_set_role', { p_user: sel.dataset.uid, p_role: sel.value }), 'Level updated.'));
-}
+// Staff tab: see js/staff.js
 
 // ---------- Suspend / reinstate (directors) ----------
 function canSuspend() { return can('muni_director', 'ministry_director', 'admin'); }
@@ -328,7 +317,8 @@ const AUDIT_LABEL = {
   'licence.revoked': 'Licence revoked', 'licence.reinstated': 'Licence reinstated', 'payment.received': 'Payment received',
   'settings.fees_changed': 'Licence fees changed', 'settings.split_changed': 'Revenue split changed', 'settings.name_fee_changed': 'Name fee changed',
   'settings.demo_mode': 'Demo mode changed', 'name.reserved': 'Name reserved', 'name.paid': 'Name fee paid', 'name.used': 'Name used for a licence',
-  'name.cancelled': 'Name reservation cancelled', 'role.changed': 'Staff level changed', 'demo.reset': 'Demo data reset', 'owner.signed_in': 'Owner signed in by phone code',
+  'name.cancelled': 'Name reservation cancelled', 'role.changed': 'Staff level changed', 'demo.reset': 'Demo data reset', 'owner.signed_in': 'Owner signed in by phone code', 'staff.requested': 'Staff access requested', 'staff.approved': 'Staff access approved',
+  'staff.declined': 'Staff request declined', 'staff.disabled': 'Staff account switched off', 'staff.enabled': 'Staff account switched on',
 };
 function auditDetail(a) {
   const x = a.details || {};

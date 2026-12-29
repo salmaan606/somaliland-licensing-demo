@@ -107,9 +107,9 @@ const APP = document.body.dataset.app || 'registration';
 const ROUTES = {
   registration: { '': renderHome, account: renderAccount, name: renderName, apply: renderApply, track: renderTrack, licence: renderLicence, verify: renderVerify,
     certificate: renderCertificate, receipt: renderReceipt },
-  field: { '': renderEvaluator, evaluator: renderEvaluator },
+  field: { '': renderEvaluator, evaluator: renderEvaluator, security: renderSecurity },
   manage: { '': renderAdmin, admin: renderAdmin, name: renderName, apply: renderApply, track: renderTrack, licence: renderLicence,
-    certificate: renderCertificate, receipt: renderReceipt },
+    certificate: renderCertificate, receipt: renderReceipt, security: renderSecurity },
 };
 const routes = ROUTES[APP];
 
@@ -126,6 +126,7 @@ function route() {
 
 function allowedHere() { return APP === 'registration' || ROLES[ME.role].app === APP; }
 function renderWrongApp() {
+  if (isReal()) { view(`<section class="wrap narrow gate"><div class="panel">${accountGate()}</div></section>`); return; }
   const who = APP === 'field' ? 'field staff (evaluators and supervisors)' : 'municipality and ministry staff';
   view(`<section class="wrap narrow gate"><div class="panel">
     <span class="eyebrow">${APP === 'field' ? 'Field App' : 'Management'}</span>
@@ -155,6 +156,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     view(`<section class="wrap narrow"><div class="panel empty">Couldn't reach the database. ${esc(e.message)} <button class="btn sm" onclick="location.reload()">Try again</button></div></section>`); return; }
   demoBar();
   route();
+  startIdleTimer();
   if (APP === 'field') flushQueue();
   $('#theme').onclick = () => {
     const t = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
