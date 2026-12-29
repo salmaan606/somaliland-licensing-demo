@@ -595,3 +595,4 @@ body[data-page="admin"] .foot { display: none; }
 .sms-list { display: grid; gap: 10px; }
 .sms-item { padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; }
 .sms-meta { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 6px; flex-wrap: wrap; }
+.kpi-row > * { min-width: 0; } .kpi span, .kpi small { overflow-wrap: break-word; hyphens: auto; }

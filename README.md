@@ -25,6 +25,12 @@ In the demo, "Switch role" in the top bar moves between every role with one clic
 - **Checks and balances**: no self-approval of grade changes, written reasons for grade changes and suspensions, the clerk who took each cash payment is recorded, daily cash-up.
 - **Owner accounts**: sign in by SMS code (demo phone `063 400 0001`, code shown on screen).
 - **Documents**: A4 bilingual licence certificate, official receipts that can be checked online, CSV exports, monthly revenue statement.
+- **Real staff accounts**: staff ask for access, the system admin approves them and sets their level, two-step codes (authenticator app) are required for approvals and settings, and an idle session signs out after 30 minutes.
+- **Documents and photos**: owners upload their ID and premises photo, evaluators add site photos. Files are private and open through short-lived links.
+- **Full life of a licence**: send back for corrections and resubmit, refuse with a reason, change address, transfer ownership (approved by a second person), close a business, extend a name reservation once.
+- **Service performance**: time at each stage in working days, overdue flags after 3 working days, evaluator workload and grade-change rate.
+- **Open statistics**: a public page (`/#/stats`) with counts only, no personal data, downloadable as CSV.
+- **SMS log**: every text message is written by the database in Somali and English and listed for staff and for the owner. Sign-in codes are never stored. The gateway is a Demo/Live switch.
 - **Somali and English**: SO/EN switch in the header.
 - **Demo mode switch**: when turned off, role switching and reset are refused.
 
@@ -32,7 +38,7 @@ In the demo, "Switch role" in the top bar moves between every role with one clic
 
 - Static HTML, CSS and JavaScript, no build step. Hosted on Cloudflare Pages (auto-deploys from `main`).
 - Supabase (Postgres) for data and sign-in. Row-level security on every table; all writes go through database functions that check the caller's role.
-- Database changes are in `supabase/`, applied in order: `schema.sql`, `seed.sql`, then `002` to `008`.
+- Database changes are in `supabase/`, applied in order: `schema.sql`, `seed.sql`, then `002` to `012`.
 
 | File | What it adds |
 | --- | --- |
@@ -41,5 +47,9 @@ In the demo, "Switch role" in the top bar moves between every role with one clic
 | `006_name_reservation.sql` | Business name reservation |
 | `007_integrity.sql` | Audit log, validation, suspensions, receipts, demo mode |
 | `008_owner_accounts.sql` | Owner sign-in by phone code |
+| `009_staff_accounts.sql` | Real staff accounts, approval, two-step codes |
+| `010_documents.sql` | Private document storage and attachments |
+| `011_lifecycle.sql` | Send back, refuse, changes, transfer, closure, name extension |
+| `012_sms_outbox.sql` | SMS message log and gateway switch |
 
 Built by SomCivic Ltd.
