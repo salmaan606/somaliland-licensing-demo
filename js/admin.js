@@ -328,7 +328,7 @@ const AUDIT_LABEL = {
   'licence.revoked': 'Licence revoked', 'licence.reinstated': 'Licence reinstated', 'payment.received': 'Payment received',
   'settings.fees_changed': 'Licence fees changed', 'settings.split_changed': 'Revenue split changed', 'settings.name_fee_changed': 'Name fee changed',
   'settings.demo_mode': 'Demo mode changed', 'name.reserved': 'Name reserved', 'name.paid': 'Name fee paid', 'name.used': 'Name used for a licence',
-  'name.cancelled': 'Name reservation cancelled', 'role.changed': 'Staff level changed', 'demo.reset': 'Demo data reset',
+  'name.cancelled': 'Name reservation cancelled', 'role.changed': 'Staff level changed', 'demo.reset': 'Demo data reset', 'owner.signed_in': 'Owner signed in by phone code',
 };
 function auditDetail(a) {
   const x = a.details || {};
@@ -353,7 +353,8 @@ async function adAudit() {
   if (error) { $('#ab').innerHTML = `<tr><td colspan="5">${esc(error.message)}</td></tr>`; return; }
   const row = a => `<tr><td class="mono small">${fmtDate(new Date(a.at).getTime())} ${new Date(a.at).toTimeString().slice(0, 5)}</td>
     <td><b>${AUDIT_LABEL[a.action] || esc(a.action)}</b></td><td class="mono small">${esc(a.entity_id || '')}</td>
-    <td class="small">${auditDetail(a)}</td><td>${esc(a.actor_name || '')}${a.actor_role ? `<small>${esc((ROLES[a.actor_role] || {}).label || a.actor_role)}</small>` : ''}</td></tr>`;
+    <td class="small">${auditDetail(a)}</td><td>${(() => { const r = a.actor_role ? (ROLES[a.actor_role] || {}).label || a.actor_role : ''; const n = a.actor_name || '';
+      return esc(n || r) + (n && r && n !== r ? `<small>${esc(r)}</small>` : ''); })()}</td></tr>`;
   const draw = q => {
     $('#ab').innerHTML = data.filter(a => !q || norm(JSON.stringify(a) + (AUDIT_LABEL[a.action] || '')).includes(norm(q))).map(row).join('')
       || '<tr><td colspan="5" class="muted">Nothing here.</td></tr>';

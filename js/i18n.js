@@ -480,6 +480,7 @@ const SO = {
   'Demo: view as a business owner →': 'Tijaabo: u eeg sida milkiilaha ganacsiga →',
 
   // Phase 3: documents and reports
+  'Owner signed in by phone code': 'Milkiiluhu wuxuu ku galay koodh taleefan',
   'Print certificate': 'Daabac shahaadada',
   'Print or save as PDF': 'Daabac ama u kaydi PDF',
   '‹ Back': '‹ Dib u noqo',

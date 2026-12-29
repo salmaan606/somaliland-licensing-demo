@@ -30,8 +30,8 @@ async function renderCertificate(arg) {
         <div class="wide"><dt>Address · Cinwaanka</dt><dd>${esc(b.address || '—')}</dd></div>
         <div><dt>Valid from · Laga bilaabo</dt><dd>${fmtDate(b.issuedAt)}</dd></div>
         <div><dt>Valid until · Ilaa</dt><dd>${fmtDate(b.expiresAt)}</dd></div>
-        <div><dt>Fee paid · Khidmadda</dt><dd>${p ? money(p.amount) : '—'}</dd></div>
-        <div><dt>Receipt · Rasiidka</dt><dd class="mono">${p ? p.receipt : '—'}</dd></div>
+        ${p ? `<div><dt>Fee paid · Khidmadda</dt><dd>${money(p.amount)}</dd></div>
+        <div><dt>Receipt · Rasiidka</dt><dd class="mono">${p.receipt}</dd></div>` : ''}
       </dl>
       ${st === 'suspended' || st === 'revoked' ? `<div class="cert-alert">This licence is ${st}. ${esc(b.suspendedReason || '')}</div>` : ''}
       <p class="cert-note">Display this licence at the business premises. Scan the QR code, or enter the licence number at the public licence check, to confirm it is genuine and current.</p>
