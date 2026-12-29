@@ -653,6 +653,7 @@ const SO_RX = [
   [/^valid until (.+)$/, (m, d) => `wuu shaqaynayaa ilaa ${d}`],
   [/^expired (.+)$/, (m, d) => `wuu dhacay ${d}`],
   [/^expires (.+)$/, (m, d) => `wuxuu dhacayaa ${d}`],
+  [/^This app is for (.+)$/, (m, w) => `Abkan waxa loogu talagalay ${t(w)}`],
   [/^(.+) is too long \(at most (\d+) characters\)$/, (m, f, n) => `${t(f)} aad buu u dheer yahay (ugu badnaan ${n} xaraf)`],
   [/^(.+) is too short$/, (m, f) => `${t(f)} aad buu u gaaban yahay`],
   [/^Renewal opens 60 days before the licence expires \((.+)\)$/, (m, d) => `Cusboonaysiintu waxay furantaa 60 maalmood ka hor dhicitaanka liisanka (${d})`],
